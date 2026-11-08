@@ -19,6 +19,8 @@ public:
 	CTextLayout(CTextBox* pControl);
 	virtual ~CTextLayout() = default;
 
+	virtual void InitializeParagraphs();
+
 	CTextBox* GetTextBoxPtr() { return m_pControl; }
 	reactive_vector_ptr<std::shared_ptr<CParagraphLayout>> Paragraphs;
 
@@ -73,7 +75,7 @@ protected:
 			}
 		}
 
-		if (Paragraphs->size() == 0 || (!Paragraphs->back()->Text->empty() && Paragraphs->back()->Text->back() == L'\n')) {
+		if (Paragraphs->empty() || (!Paragraphs->back()->Text->empty() && Paragraphs->back()->Text->back() == L'\n')) {
 			Paragraphs.push_back(std::make_shared<T>(this, L""));
 		}
 
@@ -108,10 +110,10 @@ protected:
 	void insert(const reactive_wstring_ptr::notify_type& notify)
 	{
 		// No Text = Reset
-		if (Paragraphs->empty() || GetParagraphTextSize() == 0) {
-			reset<T>(notify);
-			// Text
-		} else {
+		//if (Paragraphs->empty() || GetParagraphTextSize() == 0) {
+		//	reset<T>(notify);
+		//	// Text
+		//} else {
 			// Out of Index = PushBack
 			if (notify.new_starting_index < 0 || notify.new_starting_index >= GetParagraphTextSize()) {
 				push_back<T>(notify);
@@ -126,7 +128,7 @@ protected:
 					Paragraphs.insert(Paragraphs.cbegin() + para_index, paragraphs.cbegin(), paragraphs.cend());
 				}
 			}
-		}
+		//}
 
 		sanitize<T>();
 	};

@@ -9,7 +9,14 @@
 CTextLayout::CTextLayout(CTextBox* pControl)
 	:m_pControl(pControl), Life(std::make_shared<int>(1))
 {
+	InitializeParagraphs();
 	m_pControl->Text.subscribe([this](auto notify) { SubscribeTextChange(notify); }, Life);
+}
+
+void CTextLayout::InitializeParagraphs()
+{
+	Paragraphs.clear();
+	Paragraphs.push_back(std::make_shared<CParagraphLayout>(this, L""));
 }
 
 std::wstring CTextLayout::GetParagraphText() const
