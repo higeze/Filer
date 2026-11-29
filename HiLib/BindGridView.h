@@ -224,18 +224,23 @@ public:
 	{
 		switch (e.action) {
 			case notify_container_changed_action::push_back:
+			{
 				PushRow(std::make_shared<TRow>(this));
 				break;
+			}
 			case notify_container_changed_action::insert:
-				InsertRow(e.new_starting_index, std::make_shared<TRow>(this));
+			{
+				InsertRow(e.new_starting_index + m_frozenRowCount, std::make_shared<TRow>(this));
 				break;
+			}
 			case notify_container_changed_action::erase:
 			{
-				auto spRow = m_allRows[e.old_starting_index + m_frozenRowCount];
-				m_allCells.get<row_tag>().erase(spRow.get());
-				EraseRow(spRow);//TODO Refactor
-				m_spCursorer->Clear();
-				m_spCeller->Clear();
+				EraseRow(e.old_starting_index + m_frozenRowCount);
+				break;
+			}
+			case notify_container_changed_action::replace:
+			{
+				ReplaceRow(e.old_starting_index + m_frozenRowCount, std::make_shared<TRow>(this));
 				break;
 			}
 			case notify_container_changed_action::reset:
@@ -257,6 +262,18 @@ public:
 			default:
 				break;
 		}
+		bool isSizeOK = ItemsSource->size() == m_allRows.size() - m_frozenRowCount;
+		bool isIndexOK = true;
+
+		for (size_t i = 0; i < m_allRows.size(); i++) {
+			isIndexOK = isIndexOK && m_allRows.at(i)->GetIndex<AllTag>() == i;
+		}
+
+		if (!isSizeOK || !isIndexOK) {
+			auto a = 0;
+		}
+
+
 		SubmitUpdate();
 	}
 

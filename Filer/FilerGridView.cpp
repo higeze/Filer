@@ -469,7 +469,7 @@ void CFilerGridView::Dropped(const CDataObject& data, DWORD dwEffect)
 void CFilerGridView::Reload()
 {
 	if (Folder) {
-		Folder.force_notify_set(Folder.get_shared_unconst());
+		Folder.force_notify_set(Folder->Clone());
 		SubmitUpdate();
 	}
 }

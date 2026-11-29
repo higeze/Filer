@@ -23,7 +23,7 @@ public:
 		return &factory;
 	}
 	shell::ParsedFileType ParseFileType(CShellComPtr<IShellFolder> pParentFolder, const CIDL& parentIDL, const CIDL& childIDL);
-	std::shared_ptr<CShellFile> CreateShellFilePtr(CShellComPtr<IShellFolder> pShellFolder, const CIDL& parentIdl, CIDL&& childIdl);
-	std::shared_ptr<CShellFile> CreateShellFilePtr(const CIDL& parentIdl, CIDL&& childIdl);
+	std::shared_ptr<CShellFile> CreateShellFilePtr(CShellComPtr<IShellFolder> pShellFolder, const CIDL& parentIdl, const CIDL& childIdl);
+	std::shared_ptr<CShellFile> CreateShellFilePtr(const CIDL& parentIdl, const CIDL& childIdl);
 	std::shared_ptr<CShellFile> CreateShellFilePtr(const std::wstring& path);
 };

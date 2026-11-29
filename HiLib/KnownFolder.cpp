@@ -4,6 +4,13 @@
 #include "Debug.h"
 #include <fmt/format.h>
 
+std::shared_ptr<CKnownFolder> CKnownFolder::Clone()const
+{
+	//CKnownFolder(CShellComPtr<IShellFolder> pParentShellFolder, const CIDL & parentIdl, const CIDL & childIdl, CComPtr<IKnownFolder> pKnownFolder, CShellComPtr<IShellFolder> pShellFolder)
+
+	return std::make_shared<CKnownFolder>(m_pParentShellFolder, m_parentIdl, m_childIdl, m_pKnownFolder, m_pShellFolder);
+}
+
 KF_CATEGORY CKnownFolder::GetCategory()
 {
 	KF_CATEGORY category;

@@ -114,35 +114,17 @@ FLOAT CGridView::UpdateCellsRow(FLOAT top, FLOAT pageTop, FLOAT pageBottom)
 	for (auto rowIter = m_visRows.begin() + m_frozenRowCount, rowEnd = m_visRows.end(); rowIter != rowEnd; ++rowIter) {
 		auto rowNextIter = std::next(rowIter);
 		if (IsVirtualPage()) {
-			(*rowIter)->SetTop(top, false);
-	
 			FLOAT defaultHeight = (*rowIter)->GetVirtualHeight();
+			(*rowIter)->SetTop(top, false);
 			FLOAT bottom = top + defaultHeight;
 			if (isInPage(pageTop, pageBottom, top, top + defaultHeight) ||
 				(rowNextIter!=rowEnd && isInPage(pageTop, pageBottom, bottom, bottom + (*rowNextIter)->GetVirtualHeight()))){
-				//if (HasSheetCell()) {
-				//	for (auto& ptr : m_visCols) {
-				//		std::shared_ptr<CCell> pCell = Cell(*rowIter, ptr);
-				//		if (auto pSheetCell = std::dynamic_pointer_cast<CSheetCell>(pCell)) {
-				//			pSheetCell->UpdateAll();
-				//		}
-				//	}
-				//}
 				top += (*rowIter)->GetHeight();
 			} else {
 				top += defaultHeight;
 			}
-			//std::cout << top << std::endl;
 		} else {
 			(*rowIter)->SetTop(top, false);
-			//if (HasSheetCell()) {
-			//	for (auto& ptr : m_visCols) {
-			//		std::shared_ptr<CCell> pCell = Cell(*rowIter, ptr);
-			//		if (auto pSheetCell = std::dynamic_pointer_cast<CSheetCell>(pCell)) {
-			//			pSheetCell->UpdateAll();
-			//		}
-			//	}
-			//}
 			top += (*rowIter)->GetHeight();
 		}
 //		prevRowIter = rowIter;
@@ -2074,25 +2056,14 @@ void CGridView::ColumnHeaderFitWidth(const CColumnEventArgs& e)
 
 void CGridView::RowInserted(const CRowEventArgs& e)
 {
-	for(auto& spCol : m_allCols){
-		spCol->SetIsFitMeasureValid(false);
-	};
+	this->SetAllColumnFitMeasureValid(false);
+
 	PostUpdate(Updates::ColumnVisible);
 	PostUpdate(Updates::RowVisible);
 	PostUpdate(Updates::Row);
 	PostUpdate(Updates::Scrolls);
-	//if (m_isNewFile) {
-	//	m_spCursorer->OnCursor(Cell(spRow, m_allCols.at(m_frozenColumnCount)));
-	//	PostUpdate(Updates::EnsureVisibleFocusedCell);
-	//}
 	PostUpdate(Updates::Sort);
 	UpdateFilter();
-	//if (m_isNewFile) {
-	//	if (auto cols = FindColumns<CFileNameColumn<std::shared_ptr<CShellFile>>>(); !cols.empty()) {
-	//		std::static_pointer_cast<CFileNameCell<std::shared_ptr<CShellFile>>>(Cell(spRow, cols.front()))->OnEdit(Event(GetWndPtr()));
-	//	}
-	//}
-	//m_isNewFile = false;
 	PostUpdate(Updates::Invalidate);
 }
 
@@ -2107,6 +2078,18 @@ void CGridView::RowErased(const CRowEventArgs& e)
 	PostUpdate(Updates::Scrolls);
 	PostUpdate(Updates::Invalidate);//
 	//PostUpdate(Updates::Sort);
+}
+
+void CGridView::RowReplaced(const CRowEventArgs& e)
+{
+	this->SetAllColumnFitMeasureValid(false);
+	PostUpdate(Updates::RowVisible);
+	PostUpdate(Updates::Column);
+	PostUpdate(Updates::Row);
+	PostUpdate(Updates::Scrolls);
+	PostUpdate(Updates::Sort);
+	UpdateFilter();
+	PostUpdate(Updates::Invalidate);//
 }
 
 void CGridView::RowsErased(const CRowsEventArgs& e)
@@ -2206,12 +2189,29 @@ void CGridView::EraseColumn(const std::shared_ptr<CColumn>& spCol, bool notify)
 
 void CGridView::EraseRow(const std::shared_ptr<CRow>& spRow, bool notify)
 {
+	m_allCells.get<row_tag>().erase(spRow.get());
 	m_allRows.idx_erase(std::find(m_allRows.begin(), m_allRows.end(), spRow));
-	m_spCursorer->OnCursorClear(this);
+	//m_spCursorer->OnCursorClear(this);
+	m_spCursorer->Clear();
+	m_spCeller->Clear();
 	if (notify) {
 		RowErased(CRowEventArgs(spRow));
 	}
 }
+
+void CGridView::EraseRow(int row, bool notify)
+{
+	auto spRow = m_allRows[row];
+	m_allCells.get<row_tag>().erase(spRow.get());
+	m_allRows.idx_erase(std::find(m_allRows.begin(), m_allRows.end(), spRow));
+	//m_spCursorer->OnCursorClear(this);
+	m_spCursorer->Clear();
+	m_spCeller->Clear();
+	if (notify) {
+		RowErased(CRowEventArgs(spRow));
+	}
+}
+
 
 void CGridView::EraseRows(const std::vector<std::shared_ptr<CRow>>& vspRow, bool notify)
 {
@@ -2228,7 +2228,6 @@ void CGridView::InsertColumn(int pos, const std::shared_ptr<CColumn>& spColumn, 
 	}
 }
 
-
 void CGridView::PushColumn(const std::shared_ptr<CColumn>& spCol, bool notify)
 {
 	//spCol->InsertNecessaryRows();
@@ -2243,6 +2242,17 @@ void CGridView::InsertRow(int row, const std::shared_ptr<CRow>& spRow, bool noti
 	m_allRows.idx_insert(m_allRows.cbegin() + row, spRow);
 	if (notify) {
 		RowInserted(CRowEventArgs(spRow));
+	}
+}
+
+void CGridView::ReplaceRow(int row, const std::shared_ptr<CRow>& spRow, bool notify)
+{
+	auto spOldRow = m_allRows[row];
+	m_allCells.get<row_tag>().erase(spOldRow.get());
+	m_allRows.idx_erase(m_allRows.cbegin() + row);
+	m_allRows.idx_insert(m_allRows.cbegin() + row, spRow);
+	if (notify) {
+		RowReplaced(CRowEventArgs(spRow));
 	}
 }
 

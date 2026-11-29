@@ -17,6 +17,7 @@ private:
 	
 	std::future<std::pair<ULARGE_INTEGER, FileSizeStatus>> m_futureSize;
 	std::future<std::pair<FileTimes, FileTimeStatus>> m_futureTime;
+	std::future<std::pair<FILETIME, FileTimeStatus>> m_futureLastWriteTime;
 
 	mutable std::mutex m_mtxSize;
 	mutable std::mutex m_mtxTime;
@@ -61,11 +62,27 @@ public:
 	std::shared_ptr<CShellFolder> Clone()const;
 	virtual std::pair<ULARGE_INTEGER, FileSizeStatus> GetSize(const FileSizeArgs& args, std::function<void()> changed = nullptr)override;
 	virtual std::pair<FileTimes, FileTimeStatus> GetFileTimes(const FileTimeArgs& args, std::function<void()> changed = nullptr)override;
-	std::shared_ptr<CShellFile> CreateShExFileFolder(CIDL&& relativeIdl) const;
+	virtual std::pair<FILETIME, FileTimeStatus> GetLastWriteTime(const FileTimeArgs& args, std::function<void()> changed = nullptr)override;
+	std::shared_ptr<CShellFile> CreateShExFileFolder(const CIDL& relativeIdl) const;
 	std::shared_ptr<CShellFile> CreateShExFileFolder(const std::wstring& fileNmae) const;
-	static std::optional<FileTimes> GetFolderFileTimes(const std::shared_ptr<bool>& cancel,
-		CShellComPtr<IShellFolder> pParentFolder, CShellComPtr<IShellFolder> pFolder, const CIDL& relativeIdl, const std::wstring& path,
-		std::chrono::system_clock::time_point& tp, int limit, bool ignoreFolderTime);
+	std::optional<FILETIME> GetFolderLastWriteTime(
+		const std::shared_ptr<bool>& cancel,
+		//CShellComPtr<IShellFolder> pParentFolder,
+		//CShellComPtr<IShellFolder> pFolder,
+		//const CIDL& relativeIdl,
+		//const std::wstring& path,
+		std::chrono::system_clock::time_point& tp,
+		int limit,
+		bool ignoreFolderTime);
+	static std::optional<FileTimes> GetFolderFileTimes(
+		const std::shared_ptr<bool>& cancel,
+		CShellComPtr<IShellFolder> pParentFolder, 
+		CShellComPtr<IShellFolder> pFolder, 
+		const CIDL& relativeIdl,
+		const std::wstring& path,
+		std::chrono::system_clock::time_point& tp, 
+		int limit, 
+		bool ignoreFolderTime);
 	static std::optional<FileTimes> GetFolderFileTimes(
 		const std::shared_ptr<bool>& cancel,
 		const CIDL& parentIdl,
@@ -79,13 +96,13 @@ public:
 		const std::chrono::system_clock::time_point& tp, const int limit);
 private:
 	std::pair<FileTimes, FileTimeStatus> GetLockFileTimes() const;
+	std::pair<FILETIME, FileTimeStatus> GetLockLastWriteTime() const;
 	std::pair<ULARGE_INTEGER, FileSizeStatus> GetLockSize() const;
 
 protected:
 	void SetLockSize(const std::pair<ULARGE_INTEGER, FileSizeStatus>& size);
 	void SetLockFileTimes(const std::pair<FileTimes, FileTimeStatus>& times);
-
-
+	void SetLockLastWriteTime(const std::pair<FILETIME, FileTimeStatus>& time);
 
 
 };

@@ -7,7 +7,7 @@ enum class notify_container_changed_action
 	erase,
 	replace,
 	reset,
-	Move
+	move
 };
 
 template<template<typename...> typename tcontainer_type, typename tvalue_type, typename... targs_type >

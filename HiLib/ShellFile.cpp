@@ -7,6 +7,9 @@
 #include "KnownFolderManager.h"
 #include "KnownFolder.h"
 #include "WICImagingFactory.h"
+#include <propkey.h>
+#include <propvarutil.h>
+#pragma comment(lib, "Propsys.lib")
 
 bool GetDirSize(std::wstring path, ULARGE_INTEGER& size, std::function<void()> checkExit)
 {
@@ -325,6 +328,37 @@ std::optional<FileTimes> CShellFile::GetFileTimes()
 	return shell::GetFileTimes(GetParentShellFolderPtr(), GetChildIdl());
 }
 
+std::optional<FILETIME> CShellFile::GetLastWriteTime()
+{
+	PROPVARIANT pv{};
+
+	CShellComPtr<IShellFolder2> pShellFolder2;
+	FAILED_THROW(GetParentShellFolderPtr().QueryInterface(&pShellFolder2));
+
+	if (SUCCEEDED(pShellFolder2.Call(
+		&IShellFolder2::GetDetailsEx,
+		GetChildIdl().ptr(),
+		reinterpret_cast<const SHCOLUMNID*>(&PKEY_DateModified),
+		reinterpret_cast<VARIANT*>(&pv)))){
+		if (pv.vt == VT_FILETIME || pv.vt == VT_DATE) {
+			FILETIME ft{};
+			FAILED_THROW(::PropVariantToFileTime(
+				pv,
+				PSTF_LOCAL,
+				&ft));
+			FAILED_THROW(::PropVariantClear(&pv));
+			return ft;
+		} else {
+			FAILED_THROW(::PropVariantClear(&pv));
+			return std::nullopt;
+		}
+	} else {
+		return std::nullopt;
+	}
+
+
+}
+
 bool CShellFile::GetFileSize(ULARGE_INTEGER& size/*, std::shared_future<void> future*/)
 {
 	return shell::GetFileSize(size, m_pParentShellFolder, m_childIdl);
@@ -374,6 +408,25 @@ std::pair<FileTimes, FileTimeStatus> CShellFile::GetFileTimes(const FileTimeArgs
 		break;
 	}
 	return m_fileTimes;
+}
+
+std::pair<FILETIME, FileTimeStatus> CShellFile::GetLastWriteTime(const FileTimeArgs& args, std::function<void()> changed)
+{
+	switch (m_lastWriteTime.second) {
+	case FileTimeStatus::None:
+	{
+		if (auto time = GetLastWriteTime(); time.has_value()) {
+			m_lastWriteTime = std::make_pair(time.value(), FileTimeStatus::Available);
+		} else {
+			m_lastWriteTime = std::make_pair(FILETIME(), FileTimeStatus::Unavailable);
+		}
+	}
+	break;
+	case FileTimeStatus::Available:
+	case FileTimeStatus::Unavailable:
+		break;
+	}
+	return m_lastWriteTime;
 }
 
 bool CShellFile::GetIsExist()

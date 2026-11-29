@@ -61,14 +61,23 @@ void CDeadlineTimer::run_oneshot(std::function<void()> action, const std::chrono
 
 void CDeadlineTimer::stop()
 {
-	if (m_future.valid() && m_future.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
-		{
-			std::lock_guard<std::mutex> guard(m_mtx);
-			m_stop.store(true);
-			m_cv.notify_one();
-		}
-		m_future.get();
-		m_stop.store(false);
-	}
+    std::future<void> future;
+
+    {
+        std::lock_guard<std::mutex> lock(m_mtx);
+
+        m_stop.store(true);
+        m_cv.notify_one();
+
+        if (m_future.valid()) {
+            future = std::move(m_future);
+        }
+    }
+
+    if (future.valid()) {
+        future.get();
+    }
+
+    m_stop.store(false);
 }
 

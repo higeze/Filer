@@ -568,7 +568,8 @@ void CTabControl::OnCreate(const CreateEvt& e)
 	//SelectedIndex
 	SelectedIndex.subscribe( 
 		[this](const int& value)->void {
-			if (GetWndPtr()->m_hWnd && 0 <= value && value < ItemsSource->size()) {
+			if (GetWndPtr()->m_hWnd && 0 <= value && value < static_cast<int>(ItemsSource->size()))
+			{
 				auto spData = ItemsSource->at(value);
 				auto type_name = typeid(*spData).name();
 				auto spControl = m_itemsControlTemplate[type_name](spData);

@@ -101,6 +101,16 @@ std::optional<FileTimes> shell::GetFileTimes(CShellComPtr<IShellFolder> pParentF
 	}
 }
 
+//std::optional<FileTimes> shell::GetLastWriteTime(CShellComPtr<IShellFolder> pParentFolder, const CIDL& relativeIDL)
+//{
+//	WIN32_FIND_DATA wfd = { 0 };
+//	if (SUCCEEDED(::SHGetDataFromIDList(pParentFolder, relativeIDL.ptr(), SHGDFIL_FINDDATA, &wfd, sizeof(WIN32_FIND_DATA)))) {
+//		return  FileTimes(wfd.ftCreationTime, wfd.ftLastAccessTime, wfd.ftLastWriteTime);
+//	} else {
+//		return std::nullopt;
+//	}
+//}
+
 bool shell::GetFileSize(ULARGE_INTEGER& size, CShellComPtr<IShellFolder> pParentShellFolder, const CIDL& childIdl)
 {
 	WIN32_FIND_DATA wfd = { 0 };

@@ -51,16 +51,16 @@ public:
 				}
 			};
 
-			auto times = spFile->GetFileTimes(GetFileTimeArgs(), changed);
-			switch (times.second) {
+			auto time = spFile->GetLastWriteTime(GetFileTimeArgs(), changed);
+			switch (time.second) {
 				case FileTimeStatus::None:
 					return L"-";
 				case FileTimeStatus::Available:
 				case FileTimeStatus::AvailableLoading:
-					if (!times.first.LastWriteTime.dwLowDateTime && !times.first.LastWriteTime.dwHighDateTime) {
+					if (!time.first.dwLowDateTime && !time.first.dwHighDateTime) {
 						return L"-";
 					} else {
-						return shell::FileTime2String(&(times.first.LastWriteTime));
+						return shell::FileTime2String(&(time.first));
 					}
 				case FileTimeStatus::Loading:
 					return L"...";

@@ -6,6 +6,7 @@ class CDriveFolder :public CKnownDriveBaseFolder
 public:
 	CDriveFolder(CShellComPtr<IShellFolder> pParentShellFolder, CIDL parentIdl, CIDL childIdl, CShellComPtr<IShellFolder> pShellFolder = nullptr);
 	virtual ~CDriveFolder() {}
+	std::shared_ptr<CDriveFolder> Clone()const;
 	virtual const std::wstring& GetDispExt() const override;
 	virtual std::pair<ULARGE_INTEGER, FileSizeStatus> GetSize(const FileSizeArgs& args, std::function<void()> changed = nullptr)override;
 	std::tuple<ULARGE_INTEGER, ULARGE_INTEGER, ULARGE_INTEGER> GetSizes();

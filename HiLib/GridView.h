@@ -210,7 +210,7 @@ public:
 	/**********/
 protected:
 	//virtual bool HasSheetCell(){ return false; }
-	virtual bool IsVirtualPage() { return false; }
+	virtual bool IsVirtualPage() { return true; }
 	virtual FLOAT UpdateHeadersRow(FLOAT top);
 	virtual FLOAT UpdateCellsRow(FLOAT top, FLOAT pageTop, FLOAT pageBottom);
 	virtual void UpdateRow();
@@ -286,6 +286,7 @@ public:
 	virtual void RowErased(const CRowEventArgs& e);
 	virtual void RowsErased(const CRowsEventArgs& e);
 	virtual void RowMoved(const CMovedEventArgs<RowTag>& e);
+	virtual void RowReplaced(const CRowEventArgs& e);
 
 	virtual void SizeChanged();
 	virtual void Scroll();
@@ -300,11 +301,13 @@ public:
 	virtual void UpdateColumnPaintDictionary();
 
 	virtual void EraseColumn(const std::shared_ptr<CColumn>& spColumn, bool notify = true);
-	virtual void EraseRow(const std::shared_ptr<CRow>& spColumn, bool notify = true);
+	virtual void EraseRow(const std::shared_ptr<CRow>& spRow, bool notify = true);
+	virtual void EraseRow(int row, bool notify = true);
 	virtual void EraseRows(const std::vector<std::shared_ptr<CRow>>& vpRow, bool notify = true);
 
 	virtual void InsertRow(int row, const std::shared_ptr<CRow>& spRow, bool notify = true);
 	virtual void PushRow(const std::shared_ptr<CRow>& pRow, bool notify = true);
+	virtual void ReplaceRow(int row, const std::shared_ptr<CRow>& spRow, bool notify = true);
 	
 	void PushRows(){}
 	template<class Head, class... Tail>

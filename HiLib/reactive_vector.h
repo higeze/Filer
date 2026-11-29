@@ -285,30 +285,45 @@ public:
 	void observe_vector_impl(notify_type notify)
 	{
 		switch (notify.action) {
-		case notify_container_changed_action::push_back:
-			this->push_back(adl_vector_item<value_type>::clone(notify.all_items.back()));
-			bind_value(notify.all_items.back(), this->m_value.back());
-			break;
-		case notify_container_changed_action::insert:
-			for (auto i = 0; i != notify.new_items.size(); i++) {
-				this->insert(this->m_value.cbegin() + notify.new_starting_index + i, adl_vector_item<value_type>::clone(notify.all_items.at(notify.new_starting_index + i)));
-				bind_value(notify.all_items.at(notify.new_starting_index + i), this->m_value.at(notify.new_starting_index + i));
+			case notify_container_changed_action::push_back:
+			{
+				this->push_back(adl_vector_item<value_type>::clone(notify.all_items.back()));
+				bind_value(notify.all_items.back(), this->m_value.back());
+				break;
 			}
-			break;
-		case notify_container_changed_action::Move:
-			THROW_FILE_LINE_FUNC;
-			break;
-		case notify_container_changed_action::erase:
-			this->erase(this->m_value.cbegin() + notify.old_starting_index);
-			break;
-		case notify_container_changed_action::replace:
-			this->erase(this->m_value.cbegin() + notify.old_starting_index);
-			this->insert(this->m_value.cbegin() + notify.new_starting_index, adl_vector_item<value_type>::clone(notify.new_items.at(0)));
-			break;
-		case notify_container_changed_action::reset:
-			this->assign(adl_vector<value_type>::clone(notify.all_items));
-			adl_vector<value_type>::bind(notify.all_items, this->m_value);
-			break;
+			case notify_container_changed_action::insert:
+			{
+				for (auto i = 0; i != notify.new_items.size(); i++) {
+					this->insert(this->m_value.cbegin() + notify.new_starting_index + i, adl_vector_item<value_type>::clone(notify.all_items.at(notify.new_starting_index + i)));
+					bind_value(notify.all_items.at(notify.new_starting_index + i), this->m_value.at(notify.new_starting_index + i));
+				}
+				break;
+			}
+			case notify_container_changed_action::move:
+				THROW_FILE_LINE_FUNC;
+				break;
+			case notify_container_changed_action::erase:
+			{
+				this->erase(this->m_value.cbegin() + notify.old_starting_index);
+				break;
+			}
+			case notify_container_changed_action::replace:
+			{
+				this->replace(this->m_value.begin() + notify.old_starting_index, adl_vector_item<value_type>::clone(notify.new_items.at(0)));
+				bind_value(notify.all_items.at(notify.new_starting_index), this->m_value.at(notify.new_starting_index));
+				//this->erase(this->m_value.cbegin() + notify.old_starting_index);
+				//this->insert(this->m_value.cbegin() + notify.new_starting_index, adl_vector_item<value_type>::clone(notify.new_items.at(0)));
+				break;
+			}
+			case notify_container_changed_action::reset:
+			{
+				this->assign(adl_vector<value_type>::clone(notify.all_items));
+				adl_vector<value_type>::bind(notify.all_items, this->m_value);
+				break;
+			}
+			default:
+				THROW_FILE_LINE_FUNC;
+				break;
 		}
 	}
 
@@ -594,12 +609,8 @@ public:
 		}
 
 		{
-			LOG_SCOPED_TIMER_THIS_1("reactive_vector_ptr::binding::push_back");
+			LOG_SCOPED_TIMER_THIS_1("reactive_vector_ptr::binding::set");
 			dst.set(this->operator*());
-			//dst.clear();
-			//for (size_t i = 0; i < this->m_preactive->m_value.size(); i++) {
-			//	dst.push_back(adl_vector_item<_Ty>::clone(this->m_preactive->m_value.at(i)));
-			//}
 		}
 		{
 			LOG_SCOPED_TIMER_THIS_1("reactive_vector_ptr::binding::bind_value");

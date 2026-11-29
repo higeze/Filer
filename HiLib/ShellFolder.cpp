@@ -60,10 +60,22 @@ std::pair<FileTimes, FileTimeStatus> CShellFolder::GetLockFileTimes() const
 	return m_fileTimes;
 }
 
+std::pair<FILETIME, FileTimeStatus> CShellFolder::GetLockLastWriteTime() const
+{
+	std::lock_guard<std::mutex> lock(m_mtxTime);
+	return m_lastWriteTime;
+}
+
 void CShellFolder::SetLockFileTimes(const std::pair<FileTimes, FileTimeStatus>& times)
 {
 	std::lock_guard<std::mutex> lock(m_mtxTime);
 	m_fileTimes = times;
+}
+
+void CShellFolder::SetLockLastWriteTime(const std::pair<FILETIME, FileTimeStatus>& time)
+{
+	std::lock_guard<std::mutex> lock(m_mtxTime);
+	m_lastWriteTime = time;
 }
 
 std::pair<ULARGE_INTEGER, FileSizeStatus> CShellFolder::GetLockSize() const
@@ -185,6 +197,67 @@ std::pair<ULARGE_INTEGER, FileSizeStatus> CShellFolder::GetSize(const FileSizeAr
 		}
 	}
 	return GetLockSize();
+}
+
+
+std::pair<FILETIME, FileTimeStatus> CShellFolder::GetLastWriteTime(const FileTimeArgs& args, std::function<void()> changed)
+{
+	switch (GetLockLastWriteTime().second) {
+	case FileTimeStatus::None:
+	{
+		if (auto time = CShellFile::GetLastWriteTime(); !args.IgnoreFolderTime && time.has_value()) {
+			SetLockLastWriteTime(std::make_pair(time.value(), FileTimeStatus::AvailableLoading));
+		} else {
+			SetLockLastWriteTime(std::make_pair(FILETIME(), FileTimeStatus::Loading));
+		}
+		auto limit = args.TimeLimitFolderLastWrite ? args.TimeLimitMs : -1;
+		auto fun = [this](const std::shared_ptr<bool>& spCancelThread,
+			//CShellComPtr<IShellFolder> pParentFolder,
+			//CShellComPtr<IShellFolder> pFolder,
+			//const CIDL& relativeIdl,
+			//const std::wstring& path,
+			const int& limit,
+			const bool& ignoreFolderTime,
+			const std::function<void()>& timeChanged)
+			{
+				std::chrono::time_point tim = std::chrono::system_clock::now();
+				auto time = GetFolderLastWriteTime(spCancelThread, tim, limit, ignoreFolderTime);
+				if (time.has_value()) {
+					timeChanged();
+					return std::make_pair(time.value(), FileTimeStatus::Available);
+				} else {
+					timeChanged();
+					return std::make_pair(time.value(), FileTimeStatus::Unavailable);
+				}
+			};
+		m_futureLastWriteTime = CThreadPool::GetInstance()->enqueue(
+			FILE_LINE_FUNC,
+			5,
+			fun,
+			m_spCancelThread,
+			//GetParentFolderPtr()->GetShellFolderPtr(),
+			//GetShellFolderPtr(),
+			//GetChildIdl(),
+			//GetPath(),
+			limit,
+			args.IgnoreFolderTime,
+			changed);
+	}
+	break;
+	case FileTimeStatus::Loading:
+	case FileTimeStatus::AvailableLoading:
+	{
+		if (m_futureLastWriteTime.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
+			SetLockLastWriteTime(m_futureLastWriteTime.get());
+		}
+	}
+	break;
+	case FileTimeStatus::Available:
+	case FileTimeStatus::Unavailable:
+
+		break;
+	}
+	return GetLockLastWriteTime();
 }
 
 std::pair<FileTimes, FileTimeStatus> CShellFolder::GetFileTimes(const FileTimeArgs& args, std::function<void()> changed)
@@ -331,6 +404,74 @@ std::optional<FileTimes> CShellFolder::GetFolderFileTimes(
 	return CShellFolder::GetFolderFileTimes(cancel, pParentFolder, pFolder, relativeIdl, path, tp, limit, ignoreFolderTime);
 }
 
+std::optional<FILETIME> CShellFolder::GetFolderLastWriteTime(const std::shared_ptr<bool>& cancel,
+	//CShellComPtr<IShellFolder> pParentFolder, CShellComPtr<IShellFolder> pFolder, const CIDL& relativeIdl, const std::wstring& path,
+	std::chrono::system_clock::time_point& tp, int limit, bool ignoreFolderTime)
+{
+	FILETIME time = CShellFile::GetLastWriteTime().value_or(FILETIME());
+	if (ignoreFolderTime ) {
+		time = FILETIME{};
+	}
+
+	if (*cancel) {
+		LOG_2("CShellFolder::GetFolderLastWriteTime Canceled at top :", wstr2str(GetPath()));
+		return time;
+	} else if (limit > 0 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - tp).count() > limit) {
+		LOG_2("CShellFolder::GetFolderLastWriteTime TimeElapsed at top :", wstr2str(GetPath()));
+		return time;
+	}
+	try {
+		//Enumerate child IDL
+		CComPtr<IEnumIDList> enumIdl;
+		if (SUCCEEDED(GetShellFolderPtr().Call(&IShellFolder::EnumObjects, reinterpret_cast<HWND>(NULL), SHCONTF_NONFOLDERS | SHCONTF_INCLUDEHIDDEN | SHCONTF_FOLDERS, &enumIdl)) && enumIdl) {
+			CIDL childIdl;
+			ULONG ulRet(0);
+			std::vector<std::shared_ptr<CShellFile>> folders;
+			while (SUCCEEDED(enumIdl->Next(1, childIdl.ptrptr(), &ulRet))) {
+				if (*cancel) {
+					LOG_2("CShellFolder::GetFolderLastWriteTime Canceled in while :", wstr2str(GetPath()));
+					return time;
+				} else if (limit > 0 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - tp).count() > limit) {
+					LOG_2("CShellFolder::GetFolderLastWriteTime TimeElapsed in while :", wstr2str(GetPath()));
+					return time;
+				}
+
+				if (!childIdl) {
+					break;
+				} else {
+					std::shared_ptr<CShellFile> spChildFile = CreateShExFileFolder(childIdl);
+					CShellComPtr<IShellFolder> pChidFolder;
+					CComPtr<IEnumIDList> childEnumIdl;
+					if (!boost::iequals(spChildFile->GetPathExt(), ".zip") &&
+						SUCCEEDED(GetShellFolderPtr().Call(&IShellFolder::BindToObject, reinterpret_cast<LPCITEMIDLIST>(childIdl.ptr()), reinterpret_cast<IBindCtx*>(nullptr), IID_PPV_ARGS(&pChidFolder))) &&
+						SUCCEEDED(pChidFolder.Call(&IShellFolder::EnumObjects, reinterpret_cast<HWND>(nullptr), SHCONTF_NONFOLDERS | SHCONTF_INCLUDEHIDDEN | SHCONTF_FOLDERS, &childEnumIdl))) {
+						folders.emplace_back(spChildFile);
+					} else {
+						FILETIME childTime = spChildFile->GetLastWriteTime().value_or(FILETIME{});
+						time = ::CompareFileTime(&time, &childTime) >= 0 ? time : childTime;
+					}
+
+
+					childIdl.Clear();
+				}
+			}
+
+			for (auto folder : folders) {
+				if (auto spFolder = std::dynamic_pointer_cast<CShellFolder>(folder)) {
+					FILETIME grandchildTime = spFolder->GetFolderLastWriteTime(cancel, tp, limit, ignoreFolderTime).value_or(FILETIME());
+					time = ::CompareFileTime(&time, &grandchildTime) >= 0 ? time : grandchildTime;
+				}
+			}
+
+		}
+	} catch (...) {
+		LOG_2("Exception CShellFolder::GetFolderLastWriteTime", wstr2str(GetPath()));
+		return std::nullopt;
+	}
+	return time;
+
+}
+
 std::optional<FileTimes> CShellFolder::GetFolderFileTimes(const std::shared_ptr<bool>& cancel,
 	CShellComPtr<IShellFolder> pParentFolder, CShellComPtr<IShellFolder> pFolder, const CIDL& relativeIdl, const std::wstring& path,
 	std::chrono::system_clock::time_point& tp, int limit, bool ignoreFolderTime)
@@ -421,9 +562,9 @@ void CShellFolder::SetExt(const std::wstring& wstrExt, HWND hWnd)
 	//Do nothing
 }
 
-std::shared_ptr<CShellFile> CShellFolder::CreateShExFileFolder(CIDL&& childIdl) const
+std::shared_ptr<CShellFile> CShellFolder::CreateShExFileFolder(const CIDL& childIdl) const
 {
-	return CShellFileFactory::GetInstance()->CreateShellFilePtr(GetShellFolderPtr(), GetAbsoluteIdl(), std::forward<CIDL>(childIdl));
+	return CShellFileFactory::GetInstance()->CreateShellFilePtr(GetShellFolderPtr(), GetAbsoluteIdl(), childIdl);
 }
 
 std::shared_ptr<CShellFile> CShellFolder::CreateShExFileFolder(const std::wstring&  fileName) const

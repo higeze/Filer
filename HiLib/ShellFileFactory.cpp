@@ -55,7 +55,7 @@ shell::ParsedFileType CShellFileFactory::ParseFileType(
 }
 
 
-std::shared_ptr<CShellFile> CShellFileFactory::CreateShellFilePtr(CShellComPtr<IShellFolder> pParentFolder, const CIDL& parentIdl, CIDL&& childIdl)
+std::shared_ptr<CShellFile> CShellFileFactory::CreateShellFilePtr(CShellComPtr<IShellFolder> pParentFolder, const CIDL& parentIdl, const CIDL& childIdl)
 {
 	std::shared_ptr<CShellFile> sp;	
 	auto parsed = ParseFileType(pParentFolder, parentIdl, childIdl);
@@ -67,16 +67,16 @@ std::shared_ptr<CShellFile> CShellFileFactory::CreateShellFilePtr(CShellComPtr<I
 		sp = CKnownFolderManager::GetInstance()->GetKnownFolderByPath(parsed.FilePath)->Clone();
 		break;
 	case shell::FileType::Folder:
-		sp = std::make_shared<CShellFolder>(pParentFolder, parentIdl, std::forward<CIDL>(childIdl),
+		sp = std::make_shared<CShellFolder>(pParentFolder, parentIdl, childIdl,
 			std::move(parsed.FilePath), std::move(parsed.FileName), std::move(parsed.FileExt));
 		break;
 	case shell::FileType::Zip:
-		sp = std::make_shared<CShellZipFolder>(pParentFolder, parentIdl, std::forward<CIDL>(childIdl),
+		sp = std::make_shared<CShellZipFolder>(pParentFolder, parentIdl, childIdl,
 			std::move(parsed.FilePath), std::move(parsed.FileName), std::move(parsed.FileExt));
 		break;
 	case shell::FileType::Virtual:
 	case shell::FileType::File:
-		sp = std::make_shared<CShellFile>(pParentFolder, parentIdl, std::forward<CIDL>(childIdl),
+		sp = std::make_shared<CShellFile>(pParentFolder, parentIdl, childIdl,
 			std::move(parsed.FilePath), std::move(parsed.FileName), std::move(parsed.FileExt));
 		break;
 	case shell::FileType::None:
@@ -87,10 +87,10 @@ std::shared_ptr<CShellFile> CShellFileFactory::CreateShellFilePtr(CShellComPtr<I
 	return sp;
 }
 
-std::shared_ptr<CShellFile> CShellFileFactory::CreateShellFilePtr(const CIDL& parentIdl, CIDL&& childIdl)
+std::shared_ptr<CShellFile> CShellFileFactory::CreateShellFilePtr(const CIDL& parentIdl, const CIDL& childIdl)
 {
 	CShellComPtr<IShellFolder> pParentFolder = shell::DesktopBindToShellFolder(parentIdl);
-	auto sp = CreateShellFilePtr(pParentFolder, parentIdl, std::forward<CIDL>(childIdl));
+	auto sp = CreateShellFilePtr(pParentFolder, parentIdl, childIdl);
 	return sp;
 }
 

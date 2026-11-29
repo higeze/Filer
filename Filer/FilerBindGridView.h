@@ -44,7 +44,7 @@ public:
 
 	//Getter
 	//virtual bool HasSheetCell()override { return false; }
-	virtual bool IsVirtualPage()override { return false; }
+	virtual bool IsVirtualPage()override { return true; }
 
 	/**********/
 	/* Signal */

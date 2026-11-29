@@ -126,6 +126,7 @@ protected:
 	CIDL m_childIdl;
 	CIDL m_absoluteIdl;
 
+	std::pair<FILETIME, FileTimeStatus> m_lastWriteTime = std::make_pair(FILETIME(), FileTimeStatus::None);
 	std::pair<FileTimes, FileTimeStatus> m_fileTimes = std::make_pair(FileTimes(), FileTimeStatus::None);
 
 	std::pair<ULARGE_INTEGER, FileSizeStatus> m_size = std::make_pair(ULARGE_INTEGER(), FileSizeStatus::None);
@@ -227,6 +228,9 @@ public:
 	//LastWrite
 	std::optional<FileTimes> GetFileTimes();
 	virtual std::pair<FileTimes, FileTimeStatus> GetFileTimes(const FileTimeArgs& args, std::function<void()> changed = nullptr);
+
+	std::optional<FILETIME> GetLastWriteTime();
+	virtual std::pair<FILETIME, FileTimeStatus> GetLastWriteTime(const FileTimeArgs& args, std::function<void()> changed = nullptr);
 
 	//Size
 	bool GetFileSize(ULARGE_INTEGER& size/*, std::shared_future<void> future*/);

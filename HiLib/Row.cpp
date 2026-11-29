@@ -31,7 +31,9 @@ FLOAT CRow::GetLength()
 FLOAT CRow::GetVirtualLength()
 {
 	if (!m_isVirtualMeasureValid) {
-		std::shared_ptr<CCell> cell = m_pGrid->Cell<VisTag>(GetIndex<VisTag>() + m_pGrid->GetFrozenCount<RowTag>(), m_pGrid->GetFrozenCount<ColTag>());
+		auto row = GetIndex<VisTag>();
+		auto col = m_pGrid->GetFrozenCount<ColTag>();
+		std::shared_ptr<CCell> cell = m_pGrid->Cell<VisTag>(row, col);
 		m_length =
 			m_pGrid->GetWndPtr()->GetDirectPtr()->GetVirtualHeight(cell->GetFormat()) +
 			cell->GetNormalBorder().Width * 0.5f * 2.f +

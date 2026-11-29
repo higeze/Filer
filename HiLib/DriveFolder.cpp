@@ -7,6 +7,11 @@ CDriveFolder::CDriveFolder(CShellComPtr<IShellFolder> pParentShellFolder, CIDL p
 {
 }
 
+std::shared_ptr<CDriveFolder> CDriveFolder::Clone()const
+{
+	return std::make_shared<CDriveFolder>(m_pParentShellFolder, m_parentIdl, m_childIdl, GetShellFolderPtr());
+}
+
 const std::wstring& CDriveFolder::GetDispExt() const
 {
 	if (!m_optDispExt.has_value()) {
