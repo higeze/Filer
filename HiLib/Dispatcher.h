@@ -1,4 +1,5 @@
 #pragma once
+#include <future>
 #include <mutex>
 #include <unordered_map>
 

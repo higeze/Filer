@@ -28,7 +28,7 @@ protected:
 	std::shared_ptr<CD2DWControl> m_pCapturedControl;
 
 	std::shared_ptr<CD2DWControl> m_pToolTip;
-	CDeadlineTimer m_toolTipDeadlineTimer;
+	uint64_t m_toolTipDeadlineTimerId;
 
 public :
 	CD2DWWindow();
@@ -65,7 +65,8 @@ public:
 		m_pToolTip = spControl;
 	}
 
-	CDeadlineTimer& GetToolTipDeadlineTimer() { return m_toolTipDeadlineTimer; }
+	uint64_t GetToolTipDeadlineTimerId() const { return m_toolTipDeadlineTimerId; }
+	void SetToolTipDeadlineTimerId(uint64_t id) { m_toolTipDeadlineTimerId = id	; }
 
 public:
 	template<typename TEvent>

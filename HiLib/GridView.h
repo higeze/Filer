@@ -1,6 +1,6 @@
 #pragma once
 #include "D2DWControl.h"
-#include "DeadlineTimer.h"
+#include "TimerManager.h"
 
 #include "MyMenu.h"
 #include "SheetEnums.h"
@@ -189,7 +189,7 @@ protected:
 	//std::vector<std::pair<size_t, size_t>> m_tabStops = { std::make_pair(3, 1) };
 
 protected:
-	CDeadlineTimer m_invalidateTimer;
+	uint64_t m_invalidateTimerId;
 public:
 
 	sigslot::signal<> SignalPreDelayUpdate;

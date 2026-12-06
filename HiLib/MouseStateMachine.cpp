@@ -1,4 +1,5 @@
 #include "MouseStateMachine.h"
+#include "TimerManager.h"
 #include "D2DWWindow.h"
 #include "UIElement.h"
 #include "DeadlineTimer.h"
@@ -16,10 +17,10 @@ struct CMouseStateMachine::Machine
 	class LButtonDblClked{};
 	class LButtonDrag{};
 
-	std::shared_ptr<CDeadlineTimer> m_pDeadlineTimer;
+	uint64_t m_deadlineTimerId;
 	std::optional<CPoint> m_ptBeginClient = std::nullopt;
 
-	Machine() :m_pDeadlineTimer(std::make_shared<CDeadlineTimer>()) {}
+	Machine() :m_deadlineTimerId(0) {}
 
 	void Normal_LButtonDown(CD2DWWindow* pGrid, const LButtonDownEvent& e)
 	{
@@ -50,7 +51,7 @@ struct CMouseStateMachine::Machine
 
 	void Normal_MouseLeave(CD2DWWindow* pGrid, const MouseLeaveEvent& e)
 	{
-		m_pDeadlineTimer->stop();
+		CTimerManager::GetInstance()->Cancel(m_deadlineTimerId);
 		pGrid->OnMouseLeave(e);
 	}
 
@@ -93,9 +94,10 @@ struct CMouseStateMachine::Machine
 	{
 		::OutputDebugString(L"LButtonDowned_OnEntry\r\n");
 		m_ptBeginClient = e.PointInClient;
-		m_pDeadlineTimer->run([pGrid, e] {
+		m_deadlineTimerId = CTimerManager::GetInstance()->Start(
+			std::chrono::milliseconds(::GetDoubleClickTime()), [pGrid, e] {
 			e.WndPtr->PostMessage(RegisterWindowMessage(L"WM_LBUTTONDBLCLKTIMEXCEED"), NULL, MAKELPARAM(e.PointInClient.x, e.PointInClient.y));
-			}, std::chrono::milliseconds(::GetDoubleClickTime()));
+			});
 	}
 
 	void LButtonDowned_OnExit(CD2DWWindow* pGrid)
@@ -123,7 +125,7 @@ struct CMouseStateMachine::Machine
 	{
 		BOOL bHandled = FALSE;
 		pGrid->OnLButtonSnglClk(LButtonSnglClkEvent(e.WndPtr, e.Flags, MAKELPARAM(e.PointInClient.x, e.PointInClient.y), &bHandled));
-		m_pDeadlineTimer->stop();
+		CTimerManager::GetInstance()->Cancel(m_deadlineTimerId);
 	}
 
 	void LButtonDrag_OnEntry(CD2DWWindow* pGrid, const MouseMoveEvent& e)
@@ -176,7 +178,7 @@ struct CMouseStateMachine::Machine
 
 	void LButtonDrag_MouseLeave(CD2DWWindow* pGrid, const MouseLeaveEvent& e)
 	{
-		m_pDeadlineTimer->stop();
+		CTimerManager::GetInstance()->Cancel(m_deadlineTimerId);
 		pGrid->OnMouseLeave(e);
 	}
 

@@ -9,7 +9,7 @@
 class CFilterCell:public CTextCell
 {
 private :
-	CDeadlineTimer m_deadlinetimer;
+	uint64_t m_deadlinetimerId;
 
 public:
 	CFilterCell(CGridView* pSheet, CRow* pRow, CColumn* pColumn)

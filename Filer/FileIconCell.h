@@ -10,6 +10,7 @@
 #include "FilerWnd.h"
 #include "FilerApplication.h"
 #include "ToolTip.h"
+#include "TimerManager.h"
 
 class CFileIconCell:public CCell
 {
@@ -106,7 +107,8 @@ public:
 		}
 
 		if (!GetString().empty()) {
-			e.WndPtr->GetToolTipDeadlineTimer().run([pSheet = this->m_pGrid, content = GetString(), sz = GetCursorSize()]()->void
+			CTimerManager::GetInstance()->Cancel(e.WndPtr->GetToolTipDeadlineTimerId());
+			CTimerManager::GetInstance()->Start(std::chrono::milliseconds(delay), [pSheet = this->m_pGrid, content = GetString(), sz = GetCursorSize()]()->void
 			{
 				auto spTT = std::make_shared<CToolTip>(
 					pSheet->GetWndPtr(),
@@ -123,13 +125,13 @@ public:
 
 				spTT->OnCreate(CreateEvt(pSheet->GetWndPtr(), pSheet->GetWndPtr(), CRectF()));
 
-			}, std::chrono::milliseconds(delay));
+			});
 		}
 	//} 
 	}
 	virtual void OnMouseLeave(const MouseLeaveEvent& e) override
 	{
-		e.WndPtr->GetToolTipDeadlineTimer().stop();
+		CTimerManager::GetInstance()->Cancel(e.WndPtr->GetToolTipDeadlineTimerId());
 		::OutputDebugStringA("OnMouseLeave\r\n");
 		if (this->m_pGrid->GetWndPtr()->GetToolTipControlPtr()) {
 			this->m_pGrid->GetWndPtr()->GetToolTipControlPtr()->OnClose(CloseEvent(e.WndPtr, NULL, NULL));

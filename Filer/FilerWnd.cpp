@@ -1,5 +1,6 @@
 #include "FilerApplication.h"
 #include "FilerWnd.h"
+#include "TimerManager.h"
 #include "FilerGridView.h"
 #include "Resource.h"
 #include "ShellFile.h"
@@ -592,12 +593,13 @@ void CFilerWnd::Reload()
 
 LRESULT CFilerWnd::OnConnectivityChanged(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
-	m_reloadTimer.run([this]()->void {
+	CTimerManager::GetInstance()->Cancel(m_reloadTimerId);
+	m_reloadTimerId = CTimerManager::GetInstance()->Start(std::chrono::milliseconds(2000), [this]()->void {
 		CDispatcher::GetInstance()->PostInvoke([this] {
 			::OutputDebugStringW(L"Reload\r\n");
 			Reload();
 		});
-	}, std::chrono::milliseconds(2000));
+	});
 	//m_reloadTimer.expires_from_now(boost::posix_time::milliseconds(30));
 	//m_reloadTimer.async_wait([this](const boost::system::error_code& error)->void {
 
@@ -619,11 +621,12 @@ LRESULT CFilerWnd::OnDeviceChange(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL&
 	switch (wParam) {
 		case DBT_DEVICEARRIVAL:
 		case DBT_DEVICEREMOVECOMPLETE:
-			m_reloadTimer.run([this]()->void {
+			CTimerManager::GetInstance()->Cancel(m_reloadTimerId);
+			m_reloadTimerId = CTimerManager::GetInstance()->Start(std::chrono::milliseconds(2000), [this]()->void {
 				CDispatcher::GetInstance()->PostInvoke([this] {
 					Reload();
 				});
-			}, std::chrono::milliseconds(2000));
+			});
 			//m_reloadTimer.expires_from_now(boost::posix_time::milliseconds(30));
 			//m_reloadTimer.async_wait([this](const boost::system::error_code& error)->void {
 

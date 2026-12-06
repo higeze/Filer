@@ -4,6 +4,7 @@
 #include "Column.h"
 #include "D2DWWindow.h"
 #include "Dispatcher.h"
+#include "TimerManager.h"
 
 //TOOD why constructor called 3 times
 //TODO filter should be OR
@@ -104,13 +105,16 @@ void CCheckBoxFilterCell::OnLButtonDown(const LButtonDownEvent& e)
 void CCheckBoxFilterCell::SetStringCore(const std::wstring& str)
 {
 	//Filter cell undo redo is set when Post WM_FILTER
-	m_deadlinetimer.run([pWnd = m_pGrid->GetWndPtr(), newString = str, pSheet = m_pGrid, pColumn = m_pColumn]()->void
+	if(m_deadlinetimerId) {
+		CTimerManager::GetInstance()->Cancel(m_deadlinetimerId);
+	}
+	CTimerManager::GetInstance()->Start(std::chrono::milliseconds(200), [pWnd = m_pGrid->GetWndPtr(), newString = str, pSheet = m_pGrid, pColumn = m_pColumn]()->void
 	{
 		pColumn->SetFilter(newString);
 		if (auto pGrid = dynamic_cast<CGridView*>(pSheet)) {
 			CDispatcher::GetInstance()->PostInvoke([pGrid]()->void { pGrid->Filter(); });
 		}
-	}, std::chrono::milliseconds(200));
+	});
 }
 
 std::wstring CCheckBoxFilterCell::GetString() const

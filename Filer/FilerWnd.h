@@ -53,7 +53,7 @@ private:
 	//boost::asio::io_service m_reloadIosv;
 	//boost::asio::io_service::work m_reloadWork;
 	//boost::asio::deadline_timer m_reloadTimer;
-	CDeadlineTimer m_reloadTimer;
+	uint64_t m_reloadTimerId;
 
 	std::unique_ptr<CNetworkMessanger> m_pNetworkMessanger;
 

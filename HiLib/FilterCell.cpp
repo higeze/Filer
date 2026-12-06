@@ -1,4 +1,5 @@
 #include "FilterCell.h"
+#include "TimerManager.h"
 #include "GridView.h"
 #include "CellProperty.h"
 #include "Column.h"
@@ -15,13 +16,14 @@ std::wstring CFilterCell::GetString() const
 void CFilterCell::SetStringCore(const std::wstring& str)
 {
 	//Filter cell undo redo is set when Post WM_FILTER
-	m_deadlinetimer.run([pWnd = m_pGrid->GetWndPtr(), newString = str, pSheet = m_pGrid, pColumn = m_pColumn]()->void
+	CTimerManager::GetInstance()->Cancel(m_deadlinetimerId);
+	m_deadlinetimerId = CTimerManager::GetInstance()->Start(std::chrono::milliseconds(200),	[pWnd = m_pGrid->GetWndPtr(), newString = str, pSheet = m_pGrid, pColumn = m_pColumn]()->void
 	{
 		pColumn->SetFilter(newString);
 		if (auto pGrid = dynamic_cast<CGridView*>(pSheet)) {
 			CDispatcher::GetInstance()->PostInvoke([pGrid]()->void { pGrid->Filter(); });
 		}
-	}, std::chrono::milliseconds(200));
+	});
 }
 
 void CFilterCell::PaintContent(CDirect2DWrite* pDirect, CRectF rcPaint)

@@ -275,13 +275,16 @@ void CGridView::Invalidate()
 
 void CGridView::DelayUpdate()
 {
-	m_invalidateTimer.run([this]()->void
+
+	CTimerManager::GetInstance()->Cancel(m_invalidateTimerId);
+	CTimerManager::GetInstance()->Cancel(m_invalidateTimerId);
+	m_invalidateTimerId = CTimerManager::GetInstance()->Start(std::chrono::milliseconds(50), [this]()->void
 	{
 		CDispatcher::GetInstance()->PostInvoke([this]()->void
 		{
 			OnDelayUpdate();
 		});
-	}, std::chrono::milliseconds(50));
+	});
 }
 
 
@@ -590,10 +593,16 @@ void CGridView::EnsureVisibleCell(const std::shared_ptr<CCell>& pCell)
 		FLOAT pageHeight = rcPage.Height();
 		FLOAT scrollPos = GetVerticalScrollPos();
 		//Frozen
-		if(pCell->GetRowPtr()->GetIndex<AllTag>() < pCell->GetGridPtr()->GetFrozenCount<RowTag>() || pCell->GetColumnPtr()->GetIndex<AllTag>() < pCell->GetGridPtr()->GetFrozenCount<ColTag>()){
-			//Do nothing
-		//Check if in page
-		}  else if (isAllInPage(rcPage.top, rcPage.bottom, m_spCursorer->GetFocusedCell()->GetRowPtr()->GetTop(), m_spCursorer->GetFocusedCell()->GetRowPtr()->GetBottom())) {
+		//if(pCell->GetRowPtr()->GetIndex<AllTag>() < pCell->GetGridPtr()->GetFrozenCount<RowTag>() && pCell->GetColumnPtr()->GetIndex<AllTag>() < pCell->GetGridPtr()->GetFrozenCount<ColTag>()){
+		//	//Do nothing
+		//	auto a = pCell->GetRowPtr()->GetIndex<AllTag>();
+		//	auto b = pCell->GetGridPtr()->GetFrozenCount<RowTag>();
+		//	auto v = pCell->GetColumnPtr()->GetIndex<AllTag>();
+		//	auto x = pCell->GetGridPtr()->GetFrozenCount<ColTag>();
+		//	auto s = 0;
+		////Check if in page
+		//}  else 
+		if (isAllInPage(rcPage.top, rcPage.bottom, m_spCursorer->GetFocusedCell()->GetRowPtr()->GetTop(), m_spCursorer->GetFocusedCell()->GetRowPtr()->GetBottom())) {
 			//Do nothing
 		//Larger than bottom
 		} else if (m_spCursorer->GetFocusedCell()->GetRowPtr()->GetBottom() > rcPage.bottom) {
@@ -1884,31 +1893,26 @@ bool CGridView::IsDoubleFocusedCell(const CCell* pCell)const
 
 void CGridView::Clear()
 {
-	m_setUpdate.clear();
+    m_setUpdate.clear();
 
-	m_allRows.clear();
-	m_visRows.clear();
-	m_pntRows.clear();
+    // 行・列を破棄する前に、セルを参照するオブジェクトを解放する
+    m_spCursorer->Clear();
+    m_spCeller->Clear();
+    m_pJumpCell.reset();
+    m_allCells.clear();
 
-	m_allCols.clear();
-	m_visCols.clear();
-	m_pntCols.clear();
+    m_allRows.clear();
+    m_visRows.clear();
+    m_pntRows.clear();
 
-	m_spCursorer->Clear();
-	m_spCeller->Clear();
-	//m_spColDragger->Clear();
-	//m_spRowDragger->Clear();
-	//m_spColTracker->Clear();
-	//m_spRowTracker->Clear();
+    m_allCols.clear();
+    m_visCols.clear();
+    m_pntCols.clear();
 
-	m_rocoContextMenu=CRowColumn();
+    m_rocoContextMenu = CRowColumn();
 
-	//m_pHeaderColumn=std::shared_ptr<CColumn>();
-	//m_rowHeader=std::shared_ptr<CRow>();
-
-	m_bSelected = false;
-	//m_bFocused = false;
-	m_keepEnsureVisibleFocusedCell = false;
+    m_bSelected = false;
+    m_keepEnsureVisibleFocusedCell = false;
 }
 
 void CGridView::SetAllRowMeasureValid(bool valid)
@@ -2033,7 +2037,6 @@ void CGridView::ColumnErased(const CColumnEventArgs& e)
 
 void CGridView::ColumnMoved(const CMovedEventArgs<ColTag>& e)
 {
-	PostUpdate(Updates::ColumnVisible);
 	PostUpdate(Updates::Column);
 	PostUpdate(Updates::Scrolls);
 	PostUpdate(Updates::Invalidate);
@@ -2077,7 +2080,6 @@ void CGridView::RowErased(const CRowEventArgs& e)
 	PostUpdate(Updates::Row);
 	PostUpdate(Updates::Scrolls);
 	PostUpdate(Updates::Invalidate);//
-	//PostUpdate(Updates::Sort);
 }
 
 void CGridView::RowReplaced(const CRowEventArgs& e)
@@ -2178,13 +2180,25 @@ void CGridView::UpdateColumnPaintDictionary()
 
 
 
-void CGridView::EraseColumn(const std::shared_ptr<CColumn>& spCol, bool notify)
+void CGridView::EraseColumn(
+    const std::shared_ptr<CColumn>& spCol,
+    bool notify)
 {
-	m_allCols.idx_erase(std::find(m_allCols.begin(), m_allCols.end(), spCol));
-	m_spCursorer->OnCursorClear(this);
-	if (notify) {
-		ColumnErased(CColumnEventArgs(spCol));
-	}
+    if (!spCol) {
+        return;
+    }
+
+    m_allCells.get<col_tag>().erase(spCol.get());
+
+    m_spCursorer->Clear();
+    m_spCeller->Clear();
+
+    m_allCols.idx_erase(
+        std::find(m_allCols.begin(), m_allCols.end(), spCol));
+
+    if (notify) {
+        ColumnErased(CColumnEventArgs(spCol));
+    }
 }
 
 void CGridView::EraseRow(const std::shared_ptr<CRow>& spRow, bool notify)
@@ -2336,7 +2350,7 @@ CSizeF CGridView::MeasureSize()const
 	//return CSizeF(rc.Width(), rc.Height());
 	if(!Visible()){return CSizeF();}
 	FLOAT left=m_visCols.front()->GetLeft();
-	FLOAT top=m_visRows.front()->GetTop();
+	FLOAT top= m_visRows.front()->GetTop();
 	FLOAT right=m_visCols.back()->GetRight();
 	FLOAT bottom=m_visRows.back()->GetBottom();
 
@@ -2378,6 +2392,9 @@ CSizeF CGridView::MeasureSize()const
 //	}
 //	SubmitUpdate();
 //}
+
+
+
 
 
 
