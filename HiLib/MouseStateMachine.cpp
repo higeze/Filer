@@ -17,7 +17,7 @@ struct CMouseStateMachine::Machine
 	class LButtonDblClked{};
 	class LButtonDrag{};
 
-	uint64_t m_deadlineTimerId;
+	uint64_t m_deadlineTimerId = 0;
 	std::optional<CPoint> m_ptBeginClient = std::nullopt;
 
 	Machine() :m_deadlineTimerId(0) {}

@@ -580,29 +580,22 @@ void CGridView::EnsureVisibleCell(const std::shared_ptr<CCell>& pCell)
 {
 	if(!pCell || !pCell->GetRowPtr()->GetIsVisible())return;
 
+	//Helper functions
+	std::function<bool(FLOAT, FLOAT, FLOAT, FLOAT)> isAllInPage = [](FLOAT min, FLOAT max, FLOAT top, FLOAT bottom)->bool {
+		return (top > min && top < max) &&
+			(bottom > min && bottom < max);
+		};
 	//Page
 	CRectF rcPage(GetPageRect());
 
 	if (IsVirtualPage()) {
-		//Helper functions
-		std::function<bool(FLOAT, FLOAT, FLOAT, FLOAT)> isAllInPage = [](FLOAT min, FLOAT max, FLOAT top, FLOAT bottom)->bool {
-			return (top > min&& top < max) &&
-				(bottom > min&& bottom < max);
-		};
-
 		FLOAT pageHeight = rcPage.Height();
 		FLOAT scrollPos = GetVerticalScrollPos();
 		//Frozen
-		//if(pCell->GetRowPtr()->GetIndex<AllTag>() < pCell->GetGridPtr()->GetFrozenCount<RowTag>() && pCell->GetColumnPtr()->GetIndex<AllTag>() < pCell->GetGridPtr()->GetFrozenCount<ColTag>()){
-		//	//Do nothing
-		//	auto a = pCell->GetRowPtr()->GetIndex<AllTag>();
-		//	auto b = pCell->GetGridPtr()->GetFrozenCount<RowTag>();
-		//	auto v = pCell->GetColumnPtr()->GetIndex<AllTag>();
-		//	auto x = pCell->GetGridPtr()->GetFrozenCount<ColTag>();
-		//	auto s = 0;
-		////Check if in page
-		//}  else 
-		if (isAllInPage(rcPage.top, rcPage.bottom, m_spCursorer->GetFocusedCell()->GetRowPtr()->GetTop(), m_spCursorer->GetFocusedCell()->GetRowPtr()->GetBottom())) {
+		if(pCell->GetRowPtr()->GetIndex<AllTag>() < pCell->GetGridPtr()->GetFrozenCount<RowTag>()){
+			//Do nothing
+		//In page
+		} else if (isAllInPage(rcPage.top, rcPage.bottom, m_spCursorer->GetFocusedCell()->GetRowPtr()->GetTop(), m_spCursorer->GetFocusedCell()->GetRowPtr()->GetBottom())) {
 			//Do nothing
 		//Larger than bottom
 		} else if (m_spCursorer->GetFocusedCell()->GetRowPtr()->GetBottom() > rcPage.bottom) {
@@ -628,13 +621,9 @@ void CGridView::EnsureVisibleCell(const std::shared_ptr<CCell>& pCell)
 
 			FLOAT top = UpdateCellsRow(rcPage.top - scroll, rcPage.top, rcPage.bottom);
 			//Scroll Vertical Range
-			if (IsVirtualPage()) {
-				m_pVScroll->SetScrollRange(0, GetCellsHeight());
-				m_pVScroll->SetScrollPage(rcPage.Height());
-				m_pVScroll->SetScrollPos(scroll);
-			} else {
-				m_pVScroll->SetScrollPos(scroll);
-			}
+			m_pVScroll->SetScrollRange(0, GetCellsHeight());
+			m_pVScroll->SetScrollPage(rcPage.Height());
+			m_pVScroll->SetScrollPos(scroll);
 			//Smaller than top
 		} else if (m_spCursorer->GetFocusedCell()->GetRowPtr()->GetTop() < rcPage.top) {
 			FLOAT scroll = std::accumulate(std::next(m_visRows.begin(), m_frozenRowCount), std::next(m_visRows.begin(), m_spCursorer->GetFocusedCell()->GetRowPtr()->GetIndex<VisTag>()), 0.0f,
@@ -643,13 +632,9 @@ void CGridView::EnsureVisibleCell(const std::shared_ptr<CCell>& pCell)
 
 			FLOAT top = UpdateCellsRow(rcPage.top - scroll, rcPage.top, rcPage.bottom);
 			//Scroll Virtical Range
-			if (IsVirtualPage()) {
-				m_pVScroll->SetScrollRange(0, GetCellsHeight());
-				m_pVScroll->SetScrollPage(rcPage.Height());
-				m_pVScroll->SetScrollPos(scroll);
-			} else {
-				m_pVScroll->SetScrollPos(scroll);
-			}
+			m_pVScroll->SetScrollRange(0, GetCellsHeight());
+			m_pVScroll->SetScrollPage(rcPage.Height());
+			m_pVScroll->SetScrollPos(scroll);
 		}
 	} else {
 		auto rcCell(pCell->GetRectInWnd());

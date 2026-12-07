@@ -9,8 +9,8 @@ CTimerManager::CTimerManager()
 
 CTimerManager::~CTimerManager()
 {
-    cv_.notify_all();
     worker_.request_stop();
+    cv_.notify_all();
 }
 
 uint64_t CTimerManager::Start(std::chrono::milliseconds dur, std::function<void()> handler)

@@ -28,7 +28,7 @@ protected:
 	std::shared_ptr<CD2DWControl> m_pCapturedControl;
 
 	std::shared_ptr<CD2DWControl> m_pToolTip;
-	uint64_t m_toolTipDeadlineTimerId;
+	uint64_t m_toolTipDeadlineTimerId = 0;
 
 public :
 	CD2DWWindow();

@@ -189,7 +189,7 @@ protected:
 	//std::vector<std::pair<size_t, size_t>> m_tabStops = { std::make_pair(3, 1) };
 
 protected:
-	uint64_t m_invalidateTimerId;
+	uint64_t m_invalidateTimerId = 0;
 public:
 
 	sigslot::signal<> SignalPreDelayUpdate;

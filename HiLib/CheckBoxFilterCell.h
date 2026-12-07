@@ -9,7 +9,7 @@ private:
 	const size_t CHECK_BOX_SIZE = 3;
 	std::shared_ptr<int> Dummy;
 	std::vector<CCheckBox> m_checkBoxes;
-	uint64_t m_deadlinetimerId;
+	uint64_t m_deadlinetimerId = 0;
 public:
 	CCheckBoxFilterCell(CGridView* pSheet, CRow* pRow, CColumn* pColumn);
 	virtual ~CCheckBoxFilterCell() = default;
