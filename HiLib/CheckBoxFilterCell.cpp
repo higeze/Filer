@@ -105,10 +105,9 @@ void CCheckBoxFilterCell::OnLButtonDown(const LButtonDownEvent& e)
 void CCheckBoxFilterCell::SetStringCore(const std::wstring& str)
 {
 	//Filter cell undo redo is set when Post WM_FILTER
-	if(m_deadlinetimerId) {
-		CTimerManager::GetInstance()->Cancel(m_deadlinetimerId);
-	}
-	CTimerManager::GetInstance()->Start(std::chrono::milliseconds(200), [pWnd = m_pGrid->GetWndPtr(), newString = str, pSheet = m_pGrid, pColumn = m_pColumn]()->void
+
+	CTimerManager::GetInstance()->Cancel(m_deadlinetimerId);
+	m_deadlinetimerId = CTimerManager::GetInstance()->Start(std::chrono::milliseconds(200), [pWnd = m_pGrid->GetWndPtr(), newString = str, pSheet = m_pGrid, pColumn = m_pColumn]()->void
 	{
 		pColumn->SetFilter(newString);
 		if (auto pGrid = dynamic_cast<CGridView*>(pSheet)) {

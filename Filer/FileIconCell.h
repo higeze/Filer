@@ -108,7 +108,7 @@ public:
 
 		if (!GetString().empty()) {
 			CTimerManager::GetInstance()->Cancel(e.WndPtr->GetToolTipDeadlineTimerId());
-			CTimerManager::GetInstance()->Start(std::chrono::milliseconds(delay), [pSheet = this->m_pGrid, content = GetString(), sz = GetCursorSize()]()->void
+			e.WndPtr->SetToolTipDeadlineTimerId(CTimerManager::GetInstance()->Start(std::chrono::milliseconds(delay), [pSheet = this->m_pGrid, content = GetString(), sz = GetCursorSize()]()->void
 			{
 				auto spTT = std::make_shared<CToolTip>(
 					pSheet->GetWndPtr(),
@@ -125,7 +125,7 @@ public:
 
 				spTT->OnCreate(CreateEvt(pSheet->GetWndPtr(), pSheet->GetWndPtr(), CRectF()));
 
-			});
+			}));
 		}
 	//} 
 	}

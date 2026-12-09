@@ -94,6 +94,7 @@ struct CMouseStateMachine::Machine
 	{
 		::OutputDebugString(L"LButtonDowned_OnEntry\r\n");
 		m_ptBeginClient = e.PointInClient;
+		CTimerManager::GetInstance()->Cancel(m_deadlineTimerId);
 		m_deadlineTimerId = CTimerManager::GetInstance()->Start(
 			std::chrono::milliseconds(::GetDoubleClickTime()), [pGrid, e] {
 			e.WndPtr->PostMessage(RegisterWindowMessage(L"WM_LBUTTONDBLCLKTIMEXCEED"), NULL, MAKELPARAM(e.PointInClient.x, e.PointInClient.y));

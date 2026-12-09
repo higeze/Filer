@@ -275,8 +275,6 @@ void CGridView::Invalidate()
 
 void CGridView::DelayUpdate()
 {
-
-	CTimerManager::GetInstance()->Cancel(m_invalidateTimerId);
 	CTimerManager::GetInstance()->Cancel(m_invalidateTimerId);
 	m_invalidateTimerId = CTimerManager::GetInstance()->Start(std::chrono::milliseconds(50), [this]()->void
 	{
