@@ -2163,21 +2163,17 @@ void CGridView::UpdateColumnPaintDictionary()
 
 
 
-void CGridView::EraseColumn(
-    const std::shared_ptr<CColumn>& spCol,
-    bool notify)
+void CGridView::EraseColumn(const std::shared_ptr<CColumn>& spCol, bool notify)
 {
     if (!spCol) {
         return;
     }
 
+	m_spCursorer->Clear();
+	m_spCeller->Clear();
+
     m_allCells.get<col_tag>().erase(spCol.get());
-
-    m_spCursorer->Clear();
-    m_spCeller->Clear();
-
-    m_allCols.idx_erase(
-        std::find(m_allCols.begin(), m_allCols.end(), spCol));
+	m_allCols.idx_erase(std::find(m_allCols.begin(), m_allCols.end(), spCol));
 
     if (notify) {
         ColumnErased(CColumnEventArgs(spCol));
@@ -2186,11 +2182,12 @@ void CGridView::EraseColumn(
 
 void CGridView::EraseRow(const std::shared_ptr<CRow>& spRow, bool notify)
 {
-	m_allCells.get<row_tag>().erase(spRow.get());
-	m_allRows.idx_erase(std::find(m_allRows.begin(), m_allRows.end(), spRow));
-	//m_spCursorer->OnCursorClear(this);
 	m_spCursorer->Clear();
 	m_spCeller->Clear();
+
+	m_allCells.get<row_tag>().erase(spRow.get());
+	m_allRows.idx_erase(std::find(m_allRows.begin(), m_allRows.end(), spRow));
+
 	if (notify) {
 		RowErased(CRowEventArgs(spRow));
 	}
@@ -2248,6 +2245,8 @@ void CGridView::ReplaceRow(int row, const std::shared_ptr<CRow>& spRow, bool not
 	m_allCells.get<row_tag>().erase(spOldRow.get());
 	m_allRows.idx_erase(m_allRows.cbegin() + row);
 	m_allRows.idx_insert(m_allRows.cbegin() + row, spRow);
+	m_spCursorer->Clear();
+	m_spCeller->Clear();
 	if (notify) {
 		RowReplaced(CRowEventArgs(spRow));
 	}

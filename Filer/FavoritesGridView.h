@@ -4,7 +4,7 @@
 
 class CShellFile;
 
-class CFavoritesGridView : public CBindGridView<CFavorite>
+class CFavoritesGridView : public CBindGridView<std::shared_ptr<CFavorite>>
 {
 public:
 	std::function<void(const std::shared_ptr<CShellFile>&)> FileChosen;

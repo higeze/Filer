@@ -102,8 +102,8 @@ public:
 	reactive_property_ptr<CRect> Rectangle;
 	//reactive_wstring_ptr PerformanceLog;
 	//reactive_wstring_ptr ThreadPoolLog;
-	reactive_vector_ptr<CFavorite> Favorites;
-	reactive_vector_ptr<CLauncher> Launchers;
+	reactive_vector_ptr<std::shared_ptr<CFavorite>> Favorites;
+	reactive_vector_ptr<std::shared_ptr<CLauncher>> Launchers;
 	reactive_property_ptr<bool> IsPreview;
 	reactive_command_ptr<void> Close;
 

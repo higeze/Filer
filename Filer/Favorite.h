@@ -103,17 +103,16 @@ public:
 };
 
 template<>
-struct adl_vector_item<CFavorite>
+struct adl_vector_item<std::shared_ptr<CFavorite>>
 {
-	static CFavorite clone(const CFavorite& item)
+	static std::shared_ptr<CFavorite> clone(const std::shared_ptr<CFavorite>& item)
 	{
-		return item.Clone();
+		return item;
 	}
 
-	static void bind(CFavorite& src, CFavorite& dst)
+	static void bind(std::shared_ptr<CFavorite>& src, std::shared_ptr<CFavorite>& dst)
 	{
-		src.Path.binding(dst.Path);
-		src.ShortName.binding(dst.ShortName);
+		// Do Nothing, Shared pointer binding is not necessary in this context
 	}
 };
 

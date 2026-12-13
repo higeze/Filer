@@ -571,124 +571,129 @@ void CFilerGridView::Open(const std::shared_ptr<CShellFile>& spFile)
 
 void CFilerGridView::OpenFolder(const std::shared_ptr<CShellFolder>& spFolder, bool isReload)
 {
-	//OpenFolder is called when DeviceChange, even inactive.
-	if (!spFolder) {
-		return;
-	} else if (!spFolder->GetIsExist()) {
-		Folder.set(Folder->GetParentFolderPtr());
-		return;
-	}
-
-	if (m_pEdit) {
-		EndEdit();
-	}
-
-	LOG_THIS_1("CFilerGridView::OpenFolder : " + wstr2str(spFolder->GetDispName()));
-	LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder Total");
-	{
-		LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder Pre-Process");
-
-		//Direct2DWrite
-		if (!isReload) {
-			GetWndPtr()->GetDirectPtr()->ClearTextLayoutMap();
-		}
-		//Celler
-		m_spCeller->Clear();
-
-		//Cursor
-		m_spCursorer->Clear();
-		if (!isReload) {
-			DeselectAll();
-		}
-
-		//Save and Restore Filter value
-		if (!isReload) {
-			//Update Map
-			std::unordered_map<std::shared_ptr<CColumn>, std::wstring> map;
-			bool isAllEmpty = std::all_of(m_allCols.begin(), m_allCols.end(), [](const auto& ptr) { return ptr->GetFilter().empty(); });
-			if (m_spPreviousFolder) {
-				if (isAllEmpty) {
-					m_filterMap.erase(m_spPreviousFolder->GetPath());
-				} else {
-					for (const auto& colPtr : m_allCols) {
-						map.emplace(colPtr, colPtr->GetFilter());
-					}
-					m_filterMap.insert_or_assign(m_spPreviousFolder->GetPath(), map);
-				}
-			}
-			//Load Map
-			auto iter = m_filterMap.find(spFolder->GetPath());
-			if (iter != m_filterMap.end()) {
-				//Load filter from map
-				for (auto pr : iter->second) {
-					pr.first->SetFilter(pr.second);
-				}
-			} else {
-				//Clear filter
-				for (const auto& colPtr : m_allCols) {
-					colPtr->SetFilter(L"");
-				}
-			}
-		}
-	}
-
-	{
-		LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder Updating");
+	//auto fun = [spFolder, isReload, this]()->void {
 		Updating = true;
-		{
-			LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder::GetFiles");
-			spFolder->GetFiles();
+		//OpenFolder is called when DeviceChange, even inactive.
+		if (!spFolder) {
+			return;
+		} else if (!spFolder->GetIsExist()) {
+			Folder.set(Folder->GetParentFolderPtr());
+			return;
 		}
-		{
-			LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder::binding");
-			spFolder->GetFiles().binding(ItemsSource);
 
+		if (m_pEdit) {
+			EndEdit();
 		}
-		spFolder->StartDirectoryWatch();
-		Updating = false;
-	}
 
-	{
-		LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder PostProcess");
+		LOG_THIS_1("CFilerGridView::OpenFolder : " + wstr2str(spFolder->GetDispName()));
+		LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder Total");
+		{
+			LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder Pre-Process");
 
-		m_allCells.clear();
+			//Direct2DWrite
+			if (!isReload) {
+				GetWndPtr()->GetDirectPtr()->ClearTextLayoutMap();
+			}
+			//Celler
+			m_spCeller->Clear();
 
-		//GetHeaderColumnPtr()->SetIsFitMeasureValid(false);
+			//Cursor
+			m_spCursorer->Clear();
+			if (!isReload) {
+				DeselectAll();
+			}
 
-		//PostUpdate(Updates::Sort);
-		//PostUpdate(Updates::Filter);
-		//PostUpdate(Updates::ColumnVisible);
-		//PostUpdate(Updates::RowVisible);
-		////PostUpdate(Updates::Column);
-		//PostUpdate(Updates::Row);
-		//PostUpdate(Updates::Scrolls);
-		PostUpdate(Updates::Invalidate);
-
-		//if (!isUpdate) {
-		//	FolderChanged(Folder.get_shared_unconst());
-		//}
-
-		if (!isReload) {
-			m_pVScroll->SetScrollPos(0);
-
-			//If previous folder is found, set cursor for that.
-			if (m_spPreviousFolder) {
-				auto iter = std::find_if(ItemsSource->cbegin(), ItemsSource->cend(), [this](const auto& value)->bool {
-					return value->GetAbsoluteIdl() == m_spPreviousFolder->GetAbsoluteIdl();
-					});
-
-				if (iter != ItemsSource->cend()) {
-
-					if (auto cell = Cell(m_allRows[iter - ItemsSource->cbegin() + m_frozenRowCount], m_visCols[m_frozenColumnCount])) {
-						m_spCursorer->OnCursor(cell);
-						m_keepEnsureVisibleFocusedCell = true;
-						PostUpdate(Updates::EnsureVisibleFocusedCell);
+			//Save and Restore Filter value
+			if (!isReload) {
+				//Update Map
+				std::unordered_map<std::shared_ptr<CColumn>, std::wstring> map;
+				bool isAllEmpty = std::all_of(m_allCols.begin(), m_allCols.end(), [](const auto& ptr) { return ptr->GetFilter().empty(); });
+				if (m_spPreviousFolder) {
+					if (isAllEmpty) {
+						m_filterMap.erase(m_spPreviousFolder->GetPath());
+					} else {
+						for (const auto& colPtr : m_allCols) {
+							map.emplace(colPtr, colPtr->GetFilter());
+						}
+						m_filterMap.insert_or_assign(m_spPreviousFolder->GetPath(), map);
+					}
+				}
+				//Load Map
+				auto iter = m_filterMap.find(spFolder->GetPath());
+				if (iter != m_filterMap.end()) {
+					//Load filter from map
+					for (auto pr : iter->second) {
+						pr.first->SetFilter(pr.second);
+					}
+				} else {
+					//Clear filter
+					for (const auto& colPtr : m_allCols) {
+						colPtr->SetFilter(L"");
 					}
 				}
 			}
-
 		}
-	}
+
+		{
+			LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder Updating");
+
+			{
+				LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder::GetFiles");
+				spFolder->GetFiles();
+			}
+			{
+				LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder::binding");
+				spFolder->GetFiles().binding(ItemsSource);
+
+			}
+			spFolder->StartDirectoryWatch();
+		}
+
+		{
+			LOG_SCOPED_TIMER_THIS_1("CFilerGridView::OpenFolder PostProcess");
+
+			m_allCells.clear();
+
+			//GetHeaderColumnPtr()->SetIsFitMeasureValid(false);
+
+			//PostUpdate(Updates::Sort);
+			//PostUpdate(Updates::Filter);
+			//PostUpdate(Updates::ColumnVisible);
+			//PostUpdate(Updates::RowVisible);
+			////PostUpdate(Updates::Column);
+			//PostUpdate(Updates::Row);
+			//PostUpdate(Updates::Scrolls);
+			PostUpdate(Updates::Invalidate);
+
+			//if (!isUpdate) {
+			//	FolderChanged(Folder.get_shared_unconst());
+			//}
+
+			if (!isReload) {
+				m_pVScroll->SetScrollPos(0);
+
+				//If previous folder is found, set cursor for that.
+				if (m_spPreviousFolder) {
+					auto iter = std::find_if(ItemsSource->cbegin(), ItemsSource->cend(), [this](const auto& value)->bool {
+						return value->GetAbsoluteIdl() == m_spPreviousFolder->GetAbsoluteIdl();
+						});
+
+					if (iter != ItemsSource->cend()) {
+
+						if (auto cell = Cell(m_allRows[iter - ItemsSource->cbegin() + m_frozenRowCount], m_visCols[m_frozenColumnCount])) {
+							m_spCursorer->OnCursor(cell);
+							m_keepEnsureVisibleFocusedCell = true;
+							PostUpdate(Updates::EnsureVisibleFocusedCell);
+						}
+					}
+				}
+
+			}
+		}
+		Updating = false;
+	//};
+
+	//CThreadPool::GetInstance()->enqueue("OpenFolder", 0, fun);
 }
 
 void CFilerGridView::OnBkGndLButtondDblClk(const LButtonDblClkEvent& e)
@@ -885,8 +890,7 @@ void CFilerGridView::Normal_Paint(const PaintEvent& e)
 		GetWndPtr()->GetDirectPtr()->FillSolidRectangle(GetNormalBackground(), GetRectInWnd());
 		GetWndPtr()->GetDirectPtr()->DrawTextFromPoint(GetFormat(), L"Updating", CPointF(20.f, 20.f));
 		GetWndPtr()->GetDirectPtr()->GetD2DDeviceContext()->PopAxisAlignedClip();
-	}
-	else {
+	} else {
 		CGridView::Normal_Paint(e);
 	}
 }

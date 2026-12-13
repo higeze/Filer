@@ -209,7 +209,7 @@ void CFilerWnd::SetUpFilerView(const std::shared_ptr<CFilerView>& view, const st
 			if (auto sp = wp.lock()) {
 				auto files = sp->GetFileGridPtr()->GetSelectedFiles();
 				for (auto& file : files) {
-					Favorites.push_back(CFavorite(file->GetPath(), L""));//TODOMONITOR
+					Favorites.push_back(std::make_shared<CFavorite>(file->GetPath(), L""));//TODOMONITOR
 				}
 			}
 		}),
@@ -218,7 +218,7 @@ void CFilerWnd::SetUpFilerView(const std::shared_ptr<CFilerView>& view, const st
 			if (auto sp = wp.lock()) {
 				auto files = sp->GetFileGridPtr()->GetSelectedFiles();
 				for (auto& file : files) {
-					Launchers.push_back(CLauncher(file->GetPath(), L""));//TODOMONITOR
+					Launchers.push_back(std::make_shared<CLauncher>(file->GetPath(), L""));//TODOMONITOR
 				}
 			}
 		})
@@ -231,7 +231,7 @@ void CFilerWnd::SetUpFilerView(const std::shared_ptr<CFilerView>& view, const st
 			if (auto sp = wp.lock()) {
 				auto files = sp->GetFileGridPtr()->GetSelectedFiles();
 				for (auto& file : files) {
-					Favorites.push_back(CFavorite(file->GetPath(), L""));//TODOMONITO
+					Favorites.push_back(std::make_shared<CFavorite>(file->GetPath(), L""));//TODOMONITOR
 				}
 			}
 		}));
@@ -350,12 +350,12 @@ void CFilerWnd::OnCreate(const CreateEvt& e)
 
 	//Launchers
 	if (Launchers->empty()) {
-		Launchers.push_back(CLauncher(CKnownFolderManager::GetInstance()->GetDesktopFolder()->GetPath(),L"DT"));
+		Launchers.push_back(std::make_shared<CLauncher>(CKnownFolderManager::GetInstance()->GetDesktopFolder()->GetPath(),L"DT"));
 	}
 
 	//Favorites
 	if (Favorites->empty()) {
-		Favorites.push_back(CFavorite(CKnownFolderManager::GetInstance()->GetDesktopFolder()->GetPath(),L"DT"));
+		Favorites.push_back(std::make_shared<CFavorite>(CKnownFolderManager::GetInstance()->GetDesktopFolder()->GetPath(),L"DT"));
 	}
 
 	//FilerTabControl Connection

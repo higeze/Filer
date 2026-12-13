@@ -631,15 +631,13 @@ void CFilerTabGridView::OnCommandAddToFavorite()
 {
 	//TODOLOW Bad connection between FilerTabGridView and FavoritesView
 	if(auto p = dynamic_cast<CFilerWnd*>(GetWndPtr())){
-		p->Favorites.push_back(CFavorite(std::static_pointer_cast<FilerTabData>(ItemsSource->at(*SelectedIndex))->Folder->GetPath(), L""));//TODOMONITOR
+		p->Favorites.push_back(std::make_shared<CFavorite>(std::static_pointer_cast<FilerTabData>(ItemsSource->at(*SelectedIndex))->Folder->GetPath(), L""));//TODOMONITOR
 	}
 }
 
 void CFilerTabGridView::OnCommandOpenSameAsOther()
 {
-	
 	if (auto spOther = m_wpOther.lock()) {
-
 		if (ItemsSource->at(*SelectedIndex)->AcceptClosing(GetWndPtr(), false)) {
 			ItemsSource.replace(ItemsSource.get_unconst()->begin() + *SelectedIndex, spOther->ItemsSource->at(*spOther->SelectedIndex)->ClonePtr());
 		} else {

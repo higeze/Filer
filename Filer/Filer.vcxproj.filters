@@ -1072,6 +1072,12 @@
     <ClInclude Include="..\HiLib\TimerManager.h">
       <Filter>HiLib</Filter>
     </ClInclude>
+    <ClInclude Include="FavoriteEditDlg.h">
+      <Filter>Filer</Filter>
+    </ClInclude>
+    <ClInclude Include="LauncherEditDlg.h">
+      <Filter>Filer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Filer.cpp">
@@ -1611,6 +1617,12 @@
     </ClCompile>
     <ClCompile Include="..\HiLib\TimerManager.cpp">
       <Filter>HiLib</Filter>
+    </ClCompile>
+    <ClCompile Include="FavoriteCell.cpp">
+      <Filter>Filer\Filer</Filter>
+    </ClCompile>
+    <ClCompile Include="LauncherCell.cpp">
+      <Filter>Filer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

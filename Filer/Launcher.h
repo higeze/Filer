@@ -70,18 +70,16 @@ public:
 };
 
 template<>
-struct adl_vector_item<CLauncher>
+struct adl_vector_item<std::shared_ptr<CLauncher>>
 {
-	static CLauncher clone(const CLauncher& item)
+	static std::shared_ptr<CLauncher> clone(const std::shared_ptr<CLauncher>& item)
 	{
-		return item.Clone();
+		return item;
 	}
 
-	static void bind(CLauncher& src, CLauncher& dst)
+	static void bind(std::shared_ptr<CLauncher>& src, std::shared_ptr<CLauncher>& dst)
 	{
-		src.Path.binding(dst.Path);
-		src.ShortName.binding(dst.ShortName);
-		src.RunAs.binding(dst.RunAs);
+		// Do Nothing, Shared pointer binding is not necessary in this context
 	}
 };
 

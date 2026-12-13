@@ -3,6 +3,7 @@
 #include "LauncherProperty.h"
 #include "LauncherItemDragger.h"
 #include "LauncherRow.h"
+#include "LauncherEditDlg.h"
 #include "BindColumn.h"
 #include "LauncherCell.h"
 
@@ -27,7 +28,7 @@ extern std::shared_ptr<CApplicationProperty> g_spApplicationProperty;
 CLauncherGridView::CLauncherGridView(CD2DWControl* pParentControl)
 	:CBindGridView(pParentControl, 
 	arg<"bindtype"_s>() = BindType::Column,
-	arg<"rows"_s>() = std::vector<std::shared_ptr<CRow>>{std::make_shared<CLauncherRow<CLauncher>>(this)})
+	arg<"rows"_s>() = std::vector<std::shared_ptr<CRow>>{std::make_shared<CLauncherRow>(this)})
 {
 	IsFocusable.set(false);
 	m_pVScroll->SetVisibility(Visibility::Disabled);
@@ -104,3 +105,38 @@ void CLauncherGridView::Reload()
 	OpenFavorites();
 	SubmitUpdate();
 }
+
+void CLauncherGridView::OnContextMenu(const ContextMenuEvent& e)
+{
+	auto me = std::dynamic_pointer_cast<CLauncherGridView>(shared_from_this());
+	CContextMenu2 menu;
+	menu.Add(
+		std::make_unique<CMenuItem2>(L"Edit", &CLauncherGridView::OnCommandEdit, me),
+		std::make_unique<CMenuItem2>(L"Delete", &CLauncherGridView::OnCommandDelete, me)
+	);
+	menu.Popup(GetWndPtr()->m_hWnd, CPointU(e.PointInScreen.x, e.PointInScreen.y));
+	*e.HandledPtr = TRUE;
+}
+
+void CLauncherGridView::OnCommandEdit()
+{
+	auto spDlg = std::make_shared<CLauncherEditDlg>(this, ItemsSource.get_unconst()->at(m_spCursorer->GetFocusedCell()->GetColumnPtr()->GetIndex<VisTag>()));
+
+	spDlg->OnCreate(CreateEvt(GetWndPtr(), GetWndPtr(), CRectF()));
+	spDlg->Measure(CSizeF(FLT_MAX, FLT_MAX));
+	spDlg->Arrange(CRectF(GetWndPtr()->GetCursorPosInWnd(), spDlg->DesiredSize()));
+	GetWndPtr()->SetFocusToControl(spDlg);
+}
+
+void CLauncherGridView::OnCommandDelete()
+{
+	if (m_spCursorer->GetFocusedCell()) {
+		ItemsSource.erase(ItemsSource.get_unconst()->cbegin() + m_spCursorer->GetFocusedCell()->GetColumnPtr()->GetIndex<VisTag>());
+		SubmitUpdate();
+	}
+}
+
+
+
+
+

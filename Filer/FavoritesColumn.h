@@ -6,7 +6,6 @@
 #include "FavoriteCell.h"
 #include "CellProperty.h"
 
-template<typename T>
 class CFavoritesColumn:public CMapColumn
 {
 public:
@@ -28,7 +27,7 @@ public:
 
 	std::shared_ptr<CCell> CellTemplate(CRow* pRow, CColumn* pColumn)
 	{
-		return std::make_shared<CFavoriteCell<T>>(m_pGrid, pRow, pColumn);
+		return std::make_shared<CFavoriteCell>(m_pGrid, pRow, pColumn);
 	}
 
 	bool IsDragTrackable()const { return true; }

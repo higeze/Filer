@@ -5,7 +5,7 @@
 struct GridViewProperty;
 class CLauncherProperty;
 
-class CLauncherGridView : public CBindGridView<CLauncher>
+class CLauncherGridView : public CBindGridView<std::shared_ptr<CLauncher>>
 {
 public:
 	CLauncherGridView(CD2DWControl* pParentControl = nullptr);
@@ -13,6 +13,9 @@ public:
 	virtual ~CLauncherGridView(void) = default;
 	
 	virtual void OnCreate(const CreateEvt& e) override;
+	virtual void OnContextMenu(const ContextMenuEvent& e) override;
+	void OnCommandEdit();
+	void OnCommandDelete();
 	
 	//void OnCellLButtonDblClk(const CellEventArgs& e);
 	void OpenFavorites();

@@ -1,6 +1,4 @@
 #pragma once
-#include "FavoritesGridView.h"
-#include "FavoritesColumn.h"
 #include "BindRow.h"
 #include "Favorite.h"
 #include "FileIconCell.h"
@@ -16,48 +14,19 @@
 #include "FilerApplication.h"
 #include "ToolTip.h"
 
-template<typename T>
+//template<typename T>
 class CFavoriteCell:public CFileIconCell
 {
+	using item_type = std::shared_ptr<CFavorite>;
 	using base = CFileIconCell;
 private:
-	virtual std::wstring GetShortName()
-	{
-		if (auto pBindRow = dynamic_cast<CBindRow<T>*>(this->m_pRow)) {
-			return *pBindRow->GetItem<T>().ShortName;
-		} else {
-			return L"";
-		}
-	}
+	virtual std::wstring GetShortName();
 public:
 	using CFileIconCell::CFileIconCell;
-	virtual ~CFavoriteCell(){}
+	virtual ~CFavoriteCell() = default;
 
-	virtual std::shared_ptr<CShellFile> GetShellFile() const override
-	{
-		if (auto pBindRow = dynamic_cast<CBindRow<T>*>(this->m_pRow)) {
-			return pBindRow->GetItem<T>().GetShellFile(
-				[wp = std::weak_ptr(std::dynamic_pointer_cast<const CFavoriteCell<T>>(this->shared_from_this()))]() {
-					if (auto sp = wp.lock()) {
-						if (auto nonconst_sp = std::const_pointer_cast<CFavoriteCell>(sp)) {
-							nonconst_sp->GetGridPtr()->DelayUpdate();
-						}
-					}
-				});
-		} else {
-			return nullptr;
-		}
-	}
-
-	virtual void PaintContent(CDirect2DWrite* pDirect, CRectF rcPaint) override
-	{
-		//Paint Icon
-		base::PaintContent(pDirect, rcPaint);
-
-		//Paint Text
-		pDirect->DrawTextInRect(GetFormat(), GetShortName(), this->Content2InnerBorder(rcPaint));
-	}
-
+	virtual std::shared_ptr<CShellFile> GetShellFile() const override;
+	virtual void PaintContent(CDirect2DWrite* pDirect, CRectF rcPaint) override;
 	virtual void OnContextMenu(const ContextMenuEvent& e) override
 	{
 		// TODONORMAL

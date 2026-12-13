@@ -1,4 +1,5 @@
 #include "FavoritesGridView.h"
+#include "FavoriteEditDlg.h"
 #include "BindColumn.h"
 #include "BindRow.h"
 #include "FavoritesColumn.h"
@@ -14,7 +15,6 @@
 #include "FavoritesItemDragger.h"
 #include "FilerWnd.h"
 #include "Celler.h"
-#include "Debug.h"
 #include "MyMenu.h"
 #include "TextBlock.h"
 #include "DockPanel.h"
@@ -25,7 +25,7 @@ extern std::shared_ptr<CApplicationProperty> g_spApplicationProperty;
 CFavoritesGridView::CFavoritesGridView(CD2DWControl* pParentControl)
 	:CBindGridView(pParentControl,
 		arg<"bindtype"_s>() = BindType::Row,
-		arg<"columns"_s>() = std::vector<std::shared_ptr<CColumn>>{std::make_shared<CFavoritesColumn<CFavorite>>(this)})
+		arg<"columns"_s>() = std::vector<std::shared_ptr<CColumn>>{std::make_shared<CFavoritesColumn>(this)})
 {
 	IsFocusable.set(false);
 	m_pVScroll->SetVisibility(Visibility::Hidden);
@@ -62,108 +62,6 @@ void CFavoritesGridView::OnKeyDown(const KeyDownEvent& e)
 	}
 }
 
-void CFavoritesGridView::OnCommandDelete()
-{
-	if (m_spCursorer->GetFocusedCell()) {
-		ItemsSource.erase(ItemsSource.get_unconst()->cbegin() + m_spCursorer->GetFocusedCell()->GetRowPtr()->GetIndex<VisTag>());
-		SubmitUpdate();
-	}
-}
-
-class CFavoriteEditDlg : public CD2DWDialog2
-{
-protected:
-	std::shared_ptr<CDockPanel> m_spFillDock;
-	std::shared_ptr<CButton> m_spButtonOkay;
-	std::shared_ptr<CButton> m_spButtonCancel;
-	std::shared_ptr<CTextBlock> m_spTextBlockName;
-	std::shared_ptr<CTextBox> m_spTextBoxName;
-	std::shared_ptr<CTextBlock> m_spTextBlockPath;
-	std::shared_ptr<CTextBox> m_spTextBoxPath;
-
-	CFavorite& m_favorite;
-
-public:
-	CFavoriteEditDlg(CD2DWControl* pParentControl, CFavorite& favorite)
-		:CD2DWDialog2(),
-		m_favorite(favorite), 
-		m_spFillDock(std::make_shared<CDockPanel>(this)), 
-		m_spButtonOkay(std::make_shared<CButton>(this)),
-		m_spButtonCancel(std::make_shared<CButton>(this)),
-		m_spTextBlockName(std::make_shared<CTextBlock>(this)),
-		m_spTextBlockPath(std::make_shared<CTextBlock>(this)),
-		m_spTextBoxName(std::make_shared<CTextBox>(this)),
-		m_spTextBoxPath(std::make_shared<CTextBox>(this))
-
-	{
-		m_spTitleTextBlock->Text.set(L"Favorite Property");
-
-		m_spTextBlockName->Text.set(L"Name");
-		m_spTextBoxName->Text.set(*favorite.ShortName);
-
-		m_spTextBlockPath->Text.set(L"Path");
-		m_spTextBoxPath->Text.set(*favorite.Path);
-
-		m_spButtonOkay->Content.set(L"OK");
-		m_spButtonCancel->Content.set(L"Cancel");
-
-		m_spButtonOkay->Command.subscribe([this]()->void
-			{
-				m_favorite.ShortName.set(*m_spTextBoxName->Text);
-				m_favorite.Path.set(*m_spTextBoxPath->Text);
-
-				CDispatcher::GetInstance()->PostInvoke([this]() { OnClose(CloseEvent(GetWndPtr(), NULL, NULL)); });
-			}, Life);
-
-		m_spButtonCancel->Command.subscribe([this]()->void
-			{
-				CDispatcher::GetInstance()->PostInvoke([this]() { OnClose(CloseEvent(GetWndPtr(), NULL, NULL)); });
-			}, Life);
-
-	}
-	virtual ~CFavoriteEditDlg() = default;
-
-	void OnCreate(const CreateEvt& e)
-	{
-		using pr = std::pair<std::shared_ptr<CD2DWControl>, DockEnum>;
-
-		auto spBottomDock = std::make_shared<CDockPanel>(this);
-		spBottomDock->Add(
-			pr(m_spButtonOkay, DockEnum::Right),
-			pr(m_spButtonCancel, DockEnum::Right)
-		);
-
-		m_spFillDock->Add(
-			pr(m_spTextBlockName, DockEnum::Top),
-			pr(m_spTextBoxName, DockEnum::Top),
-			pr(m_spTextBlockPath, DockEnum::Top),
-			pr(m_spTextBoxPath, DockEnum::Top),
-			pr(spBottomDock, DockEnum::Bottom)
-		);
-
-		m_spDockPanel->Add(pr(m_spFillDock, DockEnum::Top));
-
-		//Base
-		CD2DWDialog2::OnCreate(e);
-	}
-};
-
-
-
-
-
-
-void CFavoritesGridView::OnCommandEdit()
-{
-	auto spDlg = std::make_shared<CFavoriteEditDlg>(this, ItemsSource.get_unconst()->at(m_spCursorer->GetFocusedCell()->GetRowPtr()->GetIndex<VisTag>()));
-
-	spDlg->OnCreate(CreateEvt(GetWndPtr(), GetWndPtr(), CRectF()));
-	spDlg->Measure(CSizeF(FLT_MAX, FLT_MAX));
-	spDlg->Arrange(CRectF(GetWndPtr()->GetCursorPosInWnd(), spDlg->DesiredSize()));
-	GetWndPtr()->SetFocusToControl(spDlg);
-}
-
-
 void CFavoritesGridView::OnContextMenu(const ContextMenuEvent& e)
 {
 	//
@@ -177,6 +75,23 @@ void CFavoritesGridView::OnContextMenu(const ContextMenuEvent& e)
 	*e.HandledPtr = TRUE;
 }
 
+void CFavoritesGridView::OnCommandEdit()
+{
+	auto spDlg = std::make_shared<CFavoriteEditDlg>(this, ItemsSource.get_unconst()->at(m_spCursorer->GetFocusedCell()->GetRowPtr()->GetIndex<VisTag>()));
+
+	spDlg->OnCreate(CreateEvt(GetWndPtr(), GetWndPtr(), CRectF()));
+	spDlg->Measure(CSizeF(FLT_MAX, FLT_MAX));
+	spDlg->Arrange(CRectF(GetWndPtr()->GetCursorPosInWnd(), spDlg->DesiredSize()));
+	GetWndPtr()->SetFocusToControl(spDlg);
+}
+
+void CFavoritesGridView::OnCommandDelete()
+{
+	if (m_spCursorer->GetFocusedCell()) {
+		ItemsSource.erase(ItemsSource.get_unconst()->cbegin() + m_spCursorer->GetFocusedCell()->GetRowPtr()->GetIndex<VisTag>());
+		SubmitUpdate();
+	}
+}
 
 void CFavoritesGridView::OpenFavorites()
 {
@@ -205,7 +120,7 @@ void CFavoritesGridView::OpenFavorites()
 
 void CFavoritesGridView::OnCellLButtonDblClk(const CellEventArgs& e)
 {
-	if(auto p = dynamic_cast<CFavoriteCell<CFavorite>*>(e.CellPtr)){
+	if(auto p = dynamic_cast<CFavoriteCell*>(e.CellPtr)){
 		auto pFile = p->GetShellFile();
 		if (pFile != nullptr && typeid(*pFile) != typeid(CShellInvalidFile)) {
 			FileChosen(p->GetShellFile());
@@ -218,7 +133,7 @@ void CFavoritesGridView::MoveRow(int indexTo, typename RowTag::SharedPtr spFrom)
 {
 	::OutputDebugStringW(L"BeforeMove\n");
 	for (auto iter = ItemsSource.get_unconst()->begin(); iter != ItemsSource.get_unconst()->end(); ++iter) {
-		::OutputDebugStringW(std::format(L"{}, {}\n", *iter->Path, *iter->ShortName).c_str());
+		::OutputDebugStringW(std::format(L"{}, {}\n", *(*iter)->Path, *(*iter)->ShortName).c_str());
 	}
 
 	int from = spFrom->GetIndex<VisTag>();
@@ -230,20 +145,20 @@ void CFavoritesGridView::MoveRow(int indexTo, typename RowTag::SharedPtr spFrom)
 	
 	::OutputDebugStringW(L"AfterEraseFrom\n");
 	for (auto iter = ItemsSource.get_unconst()->begin(); iter != ItemsSource.get_unconst()->end(); ++iter) {
-		::OutputDebugStringW(std::format(L"{}, {}\n", *iter->Path, *iter->ShortName).c_str());
+		::OutputDebugStringW(std::format(L"{}, {}\n", *(*iter)->Path, *(*iter)->ShortName).c_str());
 	}
 	::OutputDebugStringW(L"ErasedFrom\n");
-	::OutputDebugStringW(std::format(L"{}, {}\n", *temp.Path, *temp.ShortName).c_str());
+	::OutputDebugStringW(std::format(L"{}, {}\n", *temp->Path, *temp->ShortName).c_str());
 
 	auto toIter = ItemsSource->cbegin() + (to - GetFrozenCount<RowTag>());
 	ItemsSource.insert(toIter, temp);
 
 	::OutputDebugStringW(L"ErasedFrom\n");
-	::OutputDebugStringW(std::format(L"{}, {}\n", *temp.Path, *temp.ShortName).c_str());
+	::OutputDebugStringW(std::format(L"{}, {}\n", *temp->Path, *temp->ShortName).c_str());
 
 	::OutputDebugStringW(L"AfterMove\n");
 	for (auto iter = ItemsSource.get_unconst()->begin(); iter != ItemsSource.get_unconst()->end(); ++iter) {
-		::OutputDebugStringW(std::format(L"{}, {}\n", *iter->Path, *iter->ShortName).c_str());
+		::OutputDebugStringW(std::format(L"{}, {}\n", *(*iter)->Path, *(*iter)->ShortName).c_str());
 	}
 
 	Reload();
@@ -252,7 +167,7 @@ void CFavoritesGridView::MoveRow(int indexTo, typename RowTag::SharedPtr spFrom)
 void CFavoritesGridView::Reload()
 {
 	for (auto iter = ItemsSource.get_unconst()->begin(); iter != ItemsSource.get_unconst()->end(); ++iter) {
-		iter->SetLockShellFile(nullptr);
+		(*iter)->SetLockShellFile(nullptr);
 	}
 	OpenFavorites();
 	SubmitUpdate();
